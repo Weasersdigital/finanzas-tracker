@@ -1,8 +1,24 @@
 # Conduce por Benifaió
 
-Mapa 3D conducible de Benifaió (3,6 × 4 km, incluye Almussafes). Página estática: sirve la carpeta con cualquier servidor web y abre `index.html`.
+Mapa 3D a escala 1:1 de Benifaió (Valencia) para conducir en primera y tercera persona. Página estática: sirve la carpeta por HTTP y abre `index.html`.
 
-- `mundo.js`: terreno, calles, edificios y colisiones. `juego.js`: coche, cámaras, tráfico, plano y mandos.
-- `mapa.json`, `edificios.json`: datos generados. Para regenerarlos: `mkdir data ter`, `python herramientas/descargar.py`, `python herramientas/construir.py .` (requiere pyarrow, shapely, scipy y pillow).
+| Archivo | Qué hace |
+|---|---|
+| `mundo.js` | Geometría de calles, edificios, puentes y túneles; colisiones |
+| `materiales.js` | Materiales fotográficos, ortofoto y fachadas con huecos con profundidad |
+| `imagen.js` | Cielo HDR, luz ambiente, oclusión, resplandor y revelado |
+| `vida.js` | Vegetación, coches del tráfico y sierras lejanas |
+| `juego.js` | Coche, cámaras, tráfico, mandos, plano y sonido |
+| `herramientas/` | Guiones que generan los datos a partir de las fuentes |
 
-Datos © colaboradores de OpenStreetMap (ODbL), Instituto Geográfico Nacional, Overture Maps; relieve de Terrain Tiles (AWS Open Data).
+## Qué es real y qué no
+
+Reales: trazado y nombres de calles, plantas de los edificios, relieve, ortofoto (suelo y cubiertas), posición de los cultivos arbolados (detectados en la ortofoto) y sierras. Recreados: fachadas, coches aparcados, tráfico y farolas.
+
+## Fuentes y licencias
+
+- OpenStreetMap (ODbL) y Overture Maps, versión 2026-12-16.0.
+- Ortofoto PNOA y relieve: Instituto Geográfico Nacional, CC BY 4.0, scne.es.
+- Materiales y cielos: Poly Haven, CC0.
+- Coche del jugador: «CarConcept», Eric Chadwick / DGG / Khronos, CC BY 4.0, simplificado y sin logotipos.
+- Tráfico (Sketchfab, vía Objaverse, CC BY 4.0, simplificado y repintado): Peugeot 206 (thcyrax), Smart ForTwo (Daniel Zhabotinsky), Renault R4 (nicovandijk), Minivan (Han66st), Vandura (IAmXenith).

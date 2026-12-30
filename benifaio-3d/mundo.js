@@ -1,6 +1,7 @@
 // Mundo: convierte los datos reales (mapa.json, edificios.json) en geometría 3D y colisiones.
 // Coordenadas: metros desde la Plaça Major. x = este, z = sur, y = altura.
-'use strict';
+import * as THREE from 'three';
+import { MAT, matSuelo, matCasa, matPiedra, matPintura } from './materiales.js';
 const Mundo = (() => {
 const M = {}; let D;
 const hash = (a, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -79,6 +80,7 @@ class Geo {
   constructor() { this.p = []; this.n = []; this.u = []; this.t = []; this.c = []; this.i = []; this.v = 0; }
   // cuadrilátero a-b (abajo) c-d (arriba, c sobre b)
   quad(a, b, c, d, n, uv, t, col) {
+    if (t[0] === 8 && this.rej) return this.rej.quad(a, b, c, d, n, uv, t, col);
     for (const q of [a, b, c, d]) this.p.push(q[0], q[1], q[2]);
     for (let k = 0; k < 4; k++) { this.n.push(n[0], n[1], n[2]); this.t.push(t[0], t[1], t[2], t[3]); this.c.push(col[0], col[1], col[2]); }
     this.u.push(uv[0], uv[1], uv[2], uv[3], uv[4], uv[5], uv[6], uv[7]);
@@ -101,118 +103,7 @@ class Geo {
   }
 }
 
-// ---------- materiales
-const RUIDO = `
-float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}`;
-M.uni = { noche: { value: 0 } };
-const COL = { asphalt: '#5d5e60', dirt: '#b39a75', paving: '#b9a48e', sidewalk: '#b3aea4', ballast: '#857b70', water: '#4d7072', pool: '#4bb3cc', pitch: '#5f9a57', grass: '#7f9a4c', park: '#7f9152', orchard: '#9c7c55', farm: '#a89362', scrub: '#8f8a55', town: '#aea08d', dry: '#a4935f', sand: '#dcc9a0', fuel: '#777' };
-function matSuelo() {
-  const m = new THREE.MeshLambertMaterial();
-  m.onBeforeCompile = s => {
-    s.uniforms.uK = { value: D.kinds.map(k => new THREE.Color(COL[k])) };
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aK;flat varying int vK;varying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvK=int(aK+.5);vW=position;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nflat varying int vK;varying vec3 vW;uniform vec3 uK[${D.kinds.length}];${RUIDO}
-float rej(vec2 p,float t){vec2 q=fract(p/t),w=fwidth(p/t);vec2 a=smoothstep(vec2(.0),w+.03,q)*smoothstep(vec2(.0),w+.03,1.-q);return mix(1.,min(a.x,a.y),clamp(1.3-max(w.x,w.y)*2.5,0.,1.));}`)
-      .replace('#include <color_fragment>', `vec3 c=uK[vK];vec2 p=vW.xz;float d=length(vW-cameraPosition),cer=clamp(1.-d/60.,0.,1.);
-float n=ns(p*.11)*.6+ns(p*.47)*.4,g=ns(p*9.)*.5+ns(p*23.)*.5;
-if(vK==0){c*=.86+.22*n;c*=1.+(g-.5)*.3*cer;float pa=smoothstep(.71,.73,ns(p*.09+7.));c*=1.-pa*.13;}
-else if(vK==1){c*=.85+.3*n+(g-.5)*.25*cer;}
-else if(vK==2){c*=(.88+.2*n)*mix(1.,rej(p*mat2(.8,.6,-.6,.8),.5),.3);}
-else if(vK==3){c*=(.88+.2*n)*mix(1.,rej(p*mat2(.8,.6,-.6,.8),.4),.32)*(1.+(h21(floor(p*mat2(.8,.6,-.6,.8)/.4))-.5)*.1*cer);}
-else if(vK==4){c*=.7+.6*g*cer+.3*(1.-cer);}
-else if(vK==5||vK==6){c*=.9+.2*ns(p*.8);}
-else if(vK==10){c*=.85+.3*n;vec2 q=mat2(.94,.34,-.34,.94)*p/4.6;float r=length(fract(q)-.5);float far=smoothstep(110.,190.,d);c=mix(c,vec3(.045,.085,.02)*(.8+.6*n),max(smoothstep(.45,.3,r)*mix(.0,1.,far),far*.55));}
-else if(vK==11){float r=sin(dot(p,vec2(.94,.34))*4.5);float w=fwidth(dot(p,vec2(.94,.34))*4.5);c*=(.8+.35*n)*(1.+.13*r*clamp(1.-w*.5,0.,1.));c=mix(c,c*vec3(.72,1.,.5),smoothstep(.45,.6,ns(p*.008+3.)));}
-else if(vK==13){c*=(.86+.22*n)*mix(1.,rej(p,.33),.12);}
-else if(vK==14){c*=.75+.45*n;c=mix(c,c*vec3(.62,.86,.45),smoothstep(.4,.65,ns(p*.013)));c*=1.+(g-.5)*.25*cer;}
-else{c*=.8+.35*n;c*=1.+(g-.5)*.3*cer;}
-diffuseColor.rgb=c;`);
-  };
-  return m;
-}
-function matCasa() {
-  const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
-  m.onBeforeCompile = s => {
-    s.uniforms.uN = M.uni.noche;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aU;attribute vec4 aT;attribute vec3 aC;varying vec2 vU;flat varying vec4 vT;varying vec3 vC;varying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvU=aU;vT=aT;vC=aC;vW=position;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec2 vU;flat varying vec4 vT;varying vec3 vC;varying vec3 vW;uniform float uN;${RUIDO}
-float F;float caja(vec2 p,vec2 c,vec2 h){vec2 q=h-abs(p-c);return clamp(min(q.x,q.y)/F+.5,0.,1.);}
-vec3 madera(float h){return h<.3?vec3(.09,.035,.015):h<.55?vec3(.2,.1,.045):h<.75?vec3(.02,.07,.04):vec3(.22,.22,.21);}
-vec3 vid(vec2 p){float k=ns(vW.xz*.35+p.y*.6);return mix(vec3(.02,.03,.04),vec3(.16,.22,.28),k*k);}
-// ventana con marco, cristal y persiana bajada hasta 'ps'
-void hueco(inout vec3 c,inout vec3 e,vec2 p,vec2 ce,vec2 h,float ps,float r,float marco){
- c=mix(c,mix(c,vec3(.8,.77,.7),.65),caja(p,ce,h+marco));
- float a=caja(p,ce,h);if(a<=0.)return;
- vec2 q=(p-ce)/h;vec3 v=vid(p);float mr=step(.93,abs(q.x))+step(abs(q.x),.045);
- v=mix(v,vec3(.62,.6,.56),clamp(mr,0.,1.));
- float top=1.-2.*ps;vec3 pe=mix(vec3(.6,.52,.38),r<.5?vec3(.75,.74,.7):vec3(.16,.08,.04),step(.35,r));
- float sl=.85+.15*cos(p.y*62.8*2.)*clamp(1.2-F*12.,0.,1.);
- float en=step(q.y,top);v=mix(pe*sl,v,en);
- v*=mix(.45,1.,smoothstep(1.,.72,q.y))*mix(.7,1.,smoothstep(-1.,-.86,q.x));
- c=mix(c,v,a);e+=a*en*uN*step(.62,fract(r*17.3))*vec3(1.,.68,.32)*.75*(1.-clamp(mr,0.,1.)*.8);}`)
-      .replace('#include <color_fragment>', `
-int ty=int(vT.x+.5);float sd=vT.y,ln=vT.w;vec2 p=vU;F=max(fwidth(p.x),fwidth(p.y))*.9+.004;vec3 c=vC,e=vec3(0.);
-float g=ns(vW.xz*.6+vW.y*.37),g2=ns(vec2(p.x*1.7,p.y*.45)+sd*50.);
-int b=ty>=30&&ty<40?ty-30:ty;bool tras=ty>=30&&ty<40;
-if(b==0||b==1||b==6){
- c*=.9+.16*g2;float gh=b==0?3.4:3.8,fh=b==6?3.6:3.;
- float an=b==1?3.1:b==6?2.9:3.3;float nb=max(1.,floor(ln/an)),bw=ln/nb,bi=floor(p.x/bw);float bx=p.x-(bi+.5)*bw;
- float fi=p.y<gh?0.:1.+floor((p.y-gh)/fh),fy=fi<.5?p.y:p.y-gh-(fi-1.)*fh;vec2 q=vec2(bx,fy);
- float r=h21(vec2(bi*3.7+sd*91.,fi*7.3+sd*37.)),rb=h21(vec2(sd*77.,bi+1.3));
- bool cabe=bw>1.7;
- if(p.y>gh+fh*(vT.z-1.)-.02&&vT.z<98.)cabe=false;
- if(!tras){
-  if(b==0){float zo=.7+.5*fract(sd*13.);vec3 zc=fract(sd*7.)<.4?vec3(.32,.26,.2):fract(sd*7.)<.7?vec3(.17,.17,.17):vec3(.42,.2,.12);
-   if(fract(sd*5.)<.8)c=mix(c,zc*(.85+.3*h21(floor(p/vec2(.4,.3)))),smoothstep(zo+F,zo-F,p.y));}
-  if(fi<.5&&cabe){
-   if(b==0){
-    bool gar=nb>1.5?bi==floor(sd*nb*.999):sd<.3;
-    if(gar&&bw>2.7){c=mix(c,vec3(.7,.66,.6),caja(q,vec2(0,1.3),vec2(1.42,1.42)));vec3 m=madera(rb)*1.3;m*=.8+.2*smoothstep(-.6,.6,cos(p.y*25.))*clamp(1.-F*4.,0.,1.);c=mix(c,m,caja(q,vec2(0,1.22),vec2(1.28,1.3)));}
-    else if(nb<1.5||bi==mod(floor(sd*nb*.999)+1.,nb)){c=mix(c,vec3(.72,.68,.62),caja(q,vec2(0,1.25),vec2(.72,1.4)));vec3 m=madera(fract(rb*3.));float t=caja(q,vec2(0,.95),vec2(.36,.6))-caja(q,vec2(0,.95),vec2(.28,.52));m*=1.-.4*t;m=mix(m,vid(q),caja(q,vec2(0,2.25),vec2(.5,.2)));c=mix(c,m,caja(q,vec2(0,1.2),vec2(.56,1.28)));}
-    else{hueco(c,e,q,vec2(0,1.6),vec2(.58,.68),r*.7,r,.1);float re=smoothstep(.025+F,.025,abs(fract(p.x/.14)-.5)*.14);c=mix(c,vec3(.02),caja(q,vec2(0,1.6),vec2(.62,.72))*re*clamp(1.-F*9.,.25,1.));}
-   }else if(b==1){
-    if(r<.22){c=mix(c,vec3(.6,.58,.54),caja(q,vec2(0,1.3),vec2(.8,1.45)));c=mix(c,mix(vid(q),vec3(.25,.2,.12),step(abs(abs(q.x)-.6),.05)+step(abs(q.x),.03)),caja(q,vec2(0,1.25),vec2(.68,1.32)));}
-    else if(r<.6){vec3 m=vec3(.4,.41,.42)*(.8+.2*cos(p.y*42.)*clamp(1.-F*6.,0.,1.));c=mix(c,m,caja(q,vec2(0,1.5),vec2(bw*.5-.25,1.55)));}
-    else{c=mix(c,mix(vid(q),vec3(.1),step(abs(q.x),.04)),caja(q,vec2(0,1.6),vec2(bw*.5-.25,1.4)));e+=caja(q,vec2(0,1.6),vec2(bw*.5-.25,1.4))*uN*step(.8,r)*vec3(.6,.5,.35);}
-   }else hueco(c,e,q,vec2(0,1.9),vec2(.95,1.),r*.3,r,.1);
-  }else if(cabe){
-   if(b==6)hueco(c,e,q,vec2(0,1.8),vec2(.9,.95),r*.3,r,.1);
-   else if(fract(sd*3.)<.66||b==1)hueco(c,e,q,vec2(0,1.2),vec2(b==1?.85:.55,1.16),r*.8,r,b==1?.03:.12);
-   else hueco(c,e,q,vec2(0,1.5),vec2(.55,.65),r*.8,r,.1);
-  }
-  if(b!=1){float co=p.y-gh+.06;c=mix(c,min(c*1.25,vec3(.85)),smoothstep(.1+F,.1,abs(co))*.6*step(.4,fract(sd*11.)));}
- }else if(cabe){if(r<.62)hueco(c,e,q,vec2(0,1.6),vec2(.45,.55),r,r,.05);c*=.94;}
- c*=mix(.78,1.,smoothstep(0.,.8,p.y+g*.5));
-}else if(b==2){c*=.92+.12*g2;c*=.9+.1*cos(p.x*20.)*clamp(1.-F*4.,0.,1.);
- float nb=max(1.,floor(ln/9.)),bw=ln/nb;float bi=floor(p.x/bw),r=h21(vec2(bi+sd*31.,sd*17.));vec2 q=vec2(p.x-(bi+.5)*bw,p.y);
- if(p.y<1.1)c=vec3(.42,.41,.39)*(.85+.2*g2);
- if(!tras&&bw>6.){if(r<.6){vec3 m=(r<.3?vec3(.12,.2,.3):vec3(.45,.45,.44))*(.8+.2*cos(p.y*12.)*clamp(1.-F*2.,0.,1.));c=mix(c,m,caja(q,vec2(0,2.2),vec2(2.1,2.25)));}else c=mix(c,vid(q),caja(q,vec2(0,2.),vec2(2.4,.8)));}
- c=mix(c,mix(vid(p),c,step(abs(fract(p.x/1.5)-.5),.44)*0.),caja(vec2(0,p.y),vec2(0,5.6),vec2(1.,.45))*step(1.,ln-4.));
-}else if(b==3){c=mix(vec3(.75,.8,.78),vec3(.4),step(.95,fract(p.x/2.5)));}
-else if(b==5||b==10){c*=.85+.25*g2;c=mix(c,vec3(.55,.43,.3),step(p.y,1.4)*.6);}
-else if(b==7){ // escaparate
- vec2 q=vec2(p.x-ln*.5,p.y);vec3 v=vid(q)+vec3(.05,.045,.035);float mk=step(ln*.5-.1,abs(q.x))+step(abs(abs(q.x)-ln*.17),.035)+step(2.42,p.y)+step(p.y,.32);
- c=mix(v,vC,clamp(mk,0.,1.));c*=smoothstep(2.7,2.2,p.y)*.35+.65;e+=(1.-clamp(mk,0.,1.))*uN*vec3(1.,.82,.55)*.8*step(.35,sd);
-}else if(b==8){ // barandilla
- float w=fwidth(p.x)/.12;float a=step(abs(fract(p.x/.12)-.5),.11)+step(ln-.05,p.y)+step(p.y,.05);if(w<.6){if(a<.5)discard;}else if(a<.5&&h21(gl_FragCoord.xy)>.13)discard;
-}else if(b==9||b==11||b==12){ // tapial
- float hi=p.y/.85;float li=smoothstep(.06,.0,abs(fract(hi)-.5)-.44);c*=.74+.34*g2+.16*ns(p*3.+sd*9.);c*=1.-.2*step(.955,fract(hi))*clamp(1.-F*3.,0.,1.);
- vec2 q=vec2(p.x-ln*.5,mod(p.y,5.2)-3.4);if(b==9&&p.y>4.)c=mix(c,vec3(.03,.02,.015),caja(q,vec2(0),vec2(.13,.55)));
- if(b!=9)c*=.75+.4*ns(p*vec2(.8,.3));
-}else if(b==20){ // teja
- float w=fwidth(p.x)/.22;float t=cos(p.x*28.56);c*=1.+t*.24*clamp(1.-w*1.6,0.,1.);c*=1.-.25*step(.9,fract(p.y/.36))*clamp(1.-fwidth(p.y)*6.,0.,1.);c*=.72+.4*ns(vW.xz*.9)+.22*h21(floor(vec2(p.x/.22,p.y/.36)));
-}else if(b==21){c*=.8+.3*g;}
-else if(b==22){c*=.88+.12*cos(p.x*9.)*clamp(1.-fwidth(p.x)*2.,0.,1.);c*=.85+.25*g;}
-else if(b==41){c*=.5+.9*ns(vec2(p.x+vW.x+vW.z,p.y)*7.);}
-else if(b==50){c*=.8+.28*g2;}
-else if(b==60){e=vC*uN*3.;}
-else c*=.88+.2*g2;
-diffuseColor.rgb=c;`).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=e;');
-  };
-  return m;
-}
+M.uni = MAT.uni;
 
 // ---------- suelo
 function hazSuelo(esc) {
@@ -234,13 +125,15 @@ function hazSuelo(esc) {
     suelo.add(Math.min(GV[p], GV[q], GV[r]) / 10, Math.min(GV[p + 1], GV[q + 1], GV[r + 1]) / 10, Math.max(GV[p], GV[q], GV[r]) / 10, Math.max(GV[p + 1], GV[q + 1], GV[r + 1]) / 10, t);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('aK', new THREE.BufferAttribute(GK, 1)); g.setIndex(new THREE.BufferAttribute(GI, 1));
-  const m = new THREE.Mesh(g, matSuelo()); m.receiveShadow = true; m.frustumCulled = false; esc.add(m);
+  const m = new THREE.Mesh(g, matSuelo(D.kinds)); m.receiveShadow = true; m.frustumCulled = false; esc.add(m);
   // campo alrededor del mapa
-  const bx = 1800, bz = 2000, R = 9000, P = [], y = (x, z) => M.alt(x, z) - .02;
+  const bx = 1800, bz = 2000, R = 4200, P = [], y = (x, z) => M.alt(x, z) - .02;
   const F = (x0, z0, x1, z1) => { const n = 24; for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) { const u = t => x0 + (x1 - x0) * t, w = t => z0 + (z1 - z0) * t; const L = Math.abs(x1 - x0) > Math.abs(z1 - z0) ? [[i / n, j / 2], [(i + 1) / n, j / 2], [(i + 1) / n, (j + 1) / 2], [i / n, (j + 1) / 2]] : [[j / 2, i / n], [(j + 1) / 2, i / n], [(j + 1) / 2, (i + 1) / n], [j / 2, (i + 1) / n]]; const q = L.map(([s, t]) => [u(s), y(u(s), w(t)), w(t)]); for (const k of [0, 2, 1, 0, 3, 2]) P.push(...q[k]); } };
   F(-R, -R, R, -bz); F(-R, bz, R, R); F(-R, -bz, -bx, bz); F(bx, -bz, R, bz);
-  const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); e.computeVertexNormals();
-  const w = new THREE.Mesh(e, new THREE.MeshLambertMaterial({ color: '#8f8a52', side: THREE.DoubleSide })); esc.add(w);
+  const e = new THREE.BufferGeometry(), nk = P.length / 3, ek = new Uint8Array(nk), eI = [], kF = D.kinds.indexOf('farm'), kO = D.kinds.indexOf('orchard'), kD = D.kinds.indexOf('dry');
+  for (let i = 0; i < nk; i++) { const h = hash((i / 6) | 0, 4.7); ek[i] = h < .55 ? kO : h < .85 ? kF : kD; } for (let i = 0; i < nk; i += 3) { const c = (P[i * 3 + 5] - P[i * 3 + 2]) * (P[i * 3 + 6] - P[i * 3]) - (P[i * 3 + 3] - P[i * 3]) * (P[i * 3 + 8] - P[i * 3 + 2]); eI.push(i, c > 0 ? i + 1 : i + 2, c > 0 ? i + 2 : i + 1); }
+  const eN = new Float32Array(nk * 3); for (let i = 1; i < eN.length; i += 3) eN[i] = 1; e.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); e.setAttribute('normal', new THREE.BufferAttribute(eN, 3)); e.setAttribute('aK', new THREE.BufferAttribute(ek, 1)); e.setIndex(eI);
+  const w = new THREE.Mesh(e, m.material); w.receiveShadow = true; esc.add(w);
 }
 
 // ---------- marcas viales, bordillos
@@ -268,12 +161,15 @@ function hazMarcas(esc) {
   for (const s of D.signs) if (!s[7]) { const [t, x, z, dx, dz, w, ow] = s, h = ow ? w : w / 2, o = ow ? 0 : w / 4; if (t === 1) cinta(x - dz * (o - h / 2 + .2), z + dx * (o - h / 2 + .2), x - dz * (o + h / 2 - .2), z + dx * (o + h / 2 - .2), .4, sy); else for (let i = -h / 2 + .4; i < h / 2 - .2; i += .9) cinta(x - dz * (o + i), z + dx * (o + i), x - dz * (o + i + .5), z + dx * (o + i + .5), .3, sy); }
   for (const c of D.park) for (let i = 0; i + 3 < c.length; i += 2) cinta(c[i] / 10, c[i + 1] / 10, c[i + 2] / 10, c[i + 3] / 10, .1, sy);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setIndex(I); const N = new Float32Array(P.length); for (let i = 1; i < N.length; i += 3) N[i] = 1; g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
-  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: '#d9d8d2', polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8, side: THREE.DoubleSide })); m.receiveShadow = true; esc.add(m);
+  const m = new THREE.Mesh(g, matPintura('#c9c8c2')); m.receiveShadow = true; esc.add(m);
   // bordillos
-  const K = [], KI = []; let k = 0;
-  for (const c of D.kerb) for (let i = 0; i + 3 < c.length; i += 2) { const ax = c[i] / 10, az = c[i + 1] / 10, bx = c[i + 2] / 10, bz = c[i + 3] / 10, a = M.alt(ax, az), b = M.alt(bx, bz); K.push(ax, a - .1, az, bx, b - .1, bz, bx, b + .13, bz, ax, a + .13, az); KI.push(k, k + 1, k + 2, k, k + 2, k + 3); k += 4; }
-  const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(new Float32Array(K), 3)); q.setIndex(KI); q.computeVertexNormals();
-  esc.add(new THREE.Mesh(q, new THREE.MeshLambertMaterial({ color: '#c9c4ba', side: THREE.DoubleSide })));
+  const K = [], KI = [], KN = []; let k = 0; const cu = (p, n) => { for (const q of p) { K.push(...q); KN.push(...n); } KI.push(k, k + 1, k + 2, k, k + 2, k + 3); k += 4; };
+  for (const c of D.kerb) for (let i = 0; i + 3 < c.length; i += 2) {
+    const ax = c[i] / 10, az = c[i + 1] / 10, bx = c[i + 2] / 10, bz = c[i + 3] / 10, a = M.alt(ax, az), b = M.alt(bx, bz), l = Math.hypot(bx - ax, bz - az) || 1; let ox = -(bz - az) / l, oz = (bx - ax) / l; if (M.tipoSuelo((ax + bx) / 2 + ox * .3, (az + bz) / 2 + oz * .3) !== 'sidewalk') { ox = -ox; oz = -oz; }
+    cu([[ax, a - .1, az], [bx, b - .1, bz], [bx, b + .137, bz], [ax, a + .137, az]], [-ox, 0, -oz]); cu([[ax, a + .137, az], [bx, b + .137, bz], [bx + ox * .15, b + .137, bz + oz * .15], [ax + ox * .15, a + .137, az + oz * .15]], [0, 1, 0]);
+  }
+  const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(new Float32Array(K), 3)); q.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(KN), 3)); q.setAttribute('aK', new THREE.BufferAttribute(new Uint8Array(k).fill(D.kinds.length), 1)); q.setIndex(KI);
+  const mk = matSuelo(D.kinds, true); mk.shadowSide = THREE.DoubleSide; const mb = new THREE.Mesh(q, mk); mb.receiveShadow = true; esc.add(mb);
 }
 
 // ---------- pasos inferiores y puentes
@@ -317,7 +213,7 @@ function edificio(g, b, id) {
   const pend = tj === 1 ? .34 : tj === 2 ? .13 : 0, ux = Math.cos(ang), uz = Math.sin(ang), dist = (x, z) => -(x - mx) * uz + (z - mz) * ux;
   const alto = (x, z) => y0 + H + (tj ? pend * Math.max(0, hw - Math.abs(dist(x, z))) : 0);
   const pret = tj || t === 2 || t === 3 || t === 4 ? 0 : t === 9 || t === 11 || t === 12 ? 1.1 : .9;
-  const col = t === 1 ? PAP[id % PAP.length] : t === 2 ? PAI[id % 6] : t === 9 ? lin('#d29a62') : t === 11 || t === 12 ? lin('#b98d62') : t === 10 ? lin('#e0c79c') : PAL[id * 7 % PAL.length];
+  const col = t === 1 ? PAP[id % PAP.length] : t === 2 ? PAI[id % 6] : t === 9 ? lin('#b8946b') : t === 11 || t === 12 ? lin('#ab8a68') : t === 10 ? lin('#e0c79c') : PAL[id * 7 % PAL.length];
   const med = hash(id, 9) < .5 ? lin('#c9a27e') : lin('#cfc4b2');
   for (const [r, fl] of rings) {
     const n = r.length / 2;
@@ -328,6 +224,14 @@ function edificio(g, b, id) {
       // vistos desde fuera, a queda a la derecha: se invierte u para que el paramento lea de izquierda a derecha
       g.quad([bx, yb, bz], [ax, ya, az], [ax, ta, az], [bx, tb, bz], [nx, 0, nz], [0, yb - y0, l, ya - y0, l, ta - y0, 0, tb - y0], [ty, sd, f, l], ty === 50 ? med : col);
       if (t !== 4) muro(ax, az, bx, bz, Math.min(ya, yb), y0 + H);
+      if (ex === 1 && l > 2 && (t === 0 || t === 1 || t === 6)) { // cornisa, cables, bajante
+        const an = Math.atan2(bz - az, bx - ax), cx = (ax + bx) / 2, cz = (az + bz) / 2, Y = y0 + H, vu = tj ? .42 : .24, hh = hash(id, i);
+        g.caja(cx + nx * vu / 2, Y + (tj ? -.02 : -.12), cz + nz * vu / 2, l, tj ? .09 : .16, vu, an, tj ? 40 : 40, tj ? TEJ[id % 5] : lin('#d6cdbd'));
+        if (!tj) g.caja((ax + bx) / 2 + nx * .03, Y + pret + .03, (az + bz) / 2 + nz * .03, l + .04, .07, .32, an, 40, lin('#c9bfae'));
+        if (t === 0 && hh < .8) { g.caja(cx + nx * .05, y0 + 3.13 + hh * .2, cz + nz * .05, l, .035, .035, an, 42, [.02, .02, .02]); if (hh < .5) g.caja(cx + nx * .04, y0 + 3.05 + hh * .2, cz + nz * .04, l, .022, .022, an, 42, [.03, .03, .03]); }
+        if (hash(id, i + 40) < .45) g.caja(ax + (bx - ax) / l * .16 + nx * .07, y0 + (Y - y0) / 2 + .9, az + (bz - az) / l * .16 + nz * .07, .09, Y - y0 - 1.9, .09, an, 42, hh < .4 ? [.36, .35, .33] : [.12, .07, .05]);
+      }
+      if (ex > 0 && l > 3 && f > 1 && t < 2) { const an = Math.atan2(bz - az, bx - ax), nb = Math.max(1, Math.floor(l / 3.2)); for (let k = 0; k < nb; k++) for (let q = 1; q < f; q++) if (hash(id * 3 + q, k + i) < (ex === 2 ? .16 : .1)) { const u = (k + .04) * l / nb + .5, x = ax + (bx - ax) / l * u + nx * .19, z = az + (bz - az) / l * u + nz * .19, y = y0 + 3.4 + (q - 1) * 3 + .55; g.caja(x, y, z, .82, .56, .3, an, 42, [.62, .62, .6]); g.caja(x + nx * .155, y, z + nz * .155, .42, .42, .012, an, 42, [.05, .05, .05]); } }
       if (ex === 1 && (t === 0 || t === 1) && f > 1 && l > 2.2) { // balcones
         const an = t === 1 ? 3.1 : 3.3, nb = Math.max(1, Math.floor(l / an)), bw = l / nb; if (bw < 1.7) continue;
         const fr = sd * 3 % 1, bal = t === 1 ? sd * 19 % 1 < .8 : fr < .66; if (!bal) continue;
@@ -342,6 +246,10 @@ function edificio(g, b, id) {
       }
     }
   }
+  if (t < 2 && hash(id, 71) < .75) { // chimeneas y antenas
+    const h = hash(id, 72), x = mx + (h - .5) * 2, z = mz + (hash(id, 73) - .5) * 2, y = alto(x, z); if (h < .55) { g.caja(x, y + .5, z, .55, 1.3, .55, ang, 50, med); g.caja(x, y + 1.18, z, .7, .08, .7, ang, 40, lin('#b8a893')); }
+    if (h > .3) { const X = x + 1.1, y2 = alto(X, z), G_ = [.4, .4, .4]; g.caja(X, y2 + 1.5, z, .035, 3, .035, 0, 42, G_); g.caja(X, y2 + 2.75, z, 1.3, .025, .025, h * 6, 42, G_); for (let k = -3; k < 4; k++) g.caja(X + Math.cos(h * 6) * k * .19, y2 + 2.75, z + Math.sin(h * 6) * k * .19, .016, .016, .5 - Math.abs(k) * .04, h * 6, 42, G_); }
+  }
   // cubierta
   const v0 = g.v, ct = tj === 1 ? TEJ[id % 5] : t === 2 || t === 3 || t === 4 ? CHA[id % 4] : TER[id % 4], ty = tj === 1 ? 20 : t === 2 || t === 3 || t === 4 ? 22 : 21;
   for (let i = 0; i < rv.length; i += 2) {
@@ -354,7 +262,7 @@ function edificio(g, b, id) {
   }
 }
 function iglesia(esc) { // Sant Pere: fachada de dos torres a la Plaça Major y gran cúpula
-  const y = M.alt(-25, -40), G = new THREE.Group(), pi = new THREE.MeshLambertMaterial({ color: '#dcc194' }), cl = new THREE.MeshLambertMaterial({ color: '#ece0c6' }), az = new THREE.MeshStandardMaterial({ color: '#2f5f8f', roughness: .35 }), os = new THREE.MeshLambertMaterial({ color: '#2a2420' });
+  const y = M.alt(-25, -40), G = new THREE.Group(), pi = matPiedra('#c4a878', 18, 3), cl = matPiedra('#d3c6ab', 18, 2.6, .6), az = new THREE.MeshStandardMaterial({ color: '#2f5f8f', roughness: .22 }), os = new THREE.MeshStandardMaterial({ color: '#2a2420' });
   const A = Math.atan2(21.4, 37.4), ad = (g, m, x, yy, z, r = 0) => { const q = new THREE.Mesh(g, m); q.position.set(x, yy, z); q.rotation.y = r; q.castShadow = q.receiveShadow = true; G.add(q); return q; };
   const B = (a, b, c) => new THREE.BoxGeometry(a, b, c), rot = -A;
   const eje = [-37.4 / 43.1, -21.4 / 43.1];
@@ -379,7 +287,7 @@ async function hazEdificios(esc, mat, prog) {
   const mu = new Map(); D.walls.forEach(w => { const k = Math.floor(w[1][0] / 2400) + ',' + Math.floor(w[1][1] / 2400); (mu.get(k) || mu.set(k, []).get(k)).push(w); }); for (const k of mu.keys()) if (!tr.has(k)) tr.set(k, []);
   let c = 0; const VE = lin('#4d6330'), MU = ['#cdbfa6', '#d9d0bd', '#b9a88d'].map(lin), HI = [.12, .13, .12];
   for (const [k, l] of tr) {
-    const g = new Geo(); for (const i of l) edificio(g, M.edif[i], i);
+    const g = new Geo(); g.rej = new Geo(); for (const i of l) edificio(g, M.edif[i], i);
     for (const [N, , x, z, nx, nz, w] of tie.get(k) || []) { // escaparate bajo el rótulo
       const y = M.alt(x, z) + .13, dx = nz, dz = -nx, a = w / 2, P = (s, h) => [x + dx * s + nx * .06, y + h, z + dz * s + nz * .06], s = hash(x, z);
       g.quad(P(-a, 0), P(a, 0), P(a, 2.75), P(-a, 2.75), [nx, 0, nz], [0, 0, w, 0, w, 2.75, 0, 2.75], [7, s, 1, w], lin(['#2b2b2b', '#d8d4cb', '#5a2e1c', '#23402f'][(s * 4) | 0]));
@@ -391,7 +299,7 @@ async function hazEdificios(esc, mat, prog) {
       else g.caja(cx, y + h / 2 - .2, cz, L, h + .4, t === 2 ? .8 : .2, an, t === 2 ? 41 : 40, t === 2 ? VE : t === 3 ? [.5, .5, .5] : MU[i % 3]);
       muro(ax, az, bx, bz, y - 1, y + h);
     }
-    if (g.v) esc.add(g.malla(mat));
+    if (g.v) esc.add(g.malla(mat)); if (g.rej.v) esc.add(g.rej.malla(mat, false));
     if (++c % 6 === 0) { prog(c / tr.size); await new Promise(r => setTimeout(r)); }
   }
   iglesia(esc);
@@ -409,7 +317,7 @@ function hazRotulos(esc) {
       Q(-a, y); Q(a, y); Q(a, y + h2 * 2); Q(-a, y + h2 * 2); const e = 1 / 2048; U.push((u + 1) * e, 1 - (v + 63) * e, (u + 511) * e, 1 - (v + 63) * e, (u + 511) * e, 1 - (v + 1) * e, (u + 1) * e, 1 - (v + 1) * e); for (let k = 0; k < 4; k++) N.push(nx, 0, nz); I.push(n, n + 1, n + 2, n, n + 2, n + 3);
     });
     const T = new THREE.CanvasTexture(c); T.colorSpace = THREE.SRGBColorSpace; T.anisotropy = 8; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(U), 2)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N), 3)); g.setIndex(I);
-    const m = new THREE.MeshLambertMaterial({ map: T, emissiveMap: T, emissive: '#fff', emissiveIntensity: 0, side: THREE.DoubleSide }); (M.luces = M.luces || []).push(m); esc.add(new THREE.Mesh(g, m));
+    const m = new THREE.MeshStandardMaterial({ map: T, emissiveMap: T, emissive: '#fff', emissiveIntensity: 0, side: THREE.DoubleSide }); (M.luces = M.luces || []).push(m); esc.add(new THREE.Mesh(g, m));
   }
 }
 
@@ -445,9 +353,10 @@ M.calle = (x, z, soloNombre = true) => {
 
 M.cargar = async (esc, datos, edif, prog) => {
   D = M.D = datos; M.edif = edif; hazVias(); prog(.05); hazSuelo(esc); prog(.2); await new Promise(r => setTimeout(r));
-  const mat = M.mat = matCasa(); hazCintas(esc, mat); hazMarcas(esc); hazTren(esc, mat); prog(.3); await new Promise(r => setTimeout(r));
+  const mat = M.mat = matCasa(true); hazCintas(esc, mat); hazMarcas(esc); hazTren(esc, mat); prog(.3); await new Promise(r => setTimeout(r));
   await hazEdificios(esc, mat, t => prog(.3 + t * .6)); hazRotulos(esc); prog(.95);
 };
 M.Geo = Geo; M.lin = lin;
 return M;
 })();
+export default Mundo;

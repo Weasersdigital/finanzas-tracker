@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <title>Conduce por Benifaió</title>
-<meta name="claude:search" content="Mapa 3D conducible de Benifaió (Valencia) hecho con datos geográficos reales: calles, edificios, árboles, comercios y relieve. Se conduce un coche en primera o tercera persona, se busca una calle por su nombre y se salta a ella desde el plano. Tarde, ocaso y noche. Simulador de conducción, juego de coches, driving game, Benifayó.">
+<meta name="claude:search" content="Mapa 3D realista y conducible de Benifaió (Valencia) hecho con datos geográficos reales: calles, edificios, árboles, comercios y relieve, con la foto aérea oficial del PNOA, naranjos colocados donde están en la realidad, materiales fotográficos, cielo HDR y sierras reales al fondo. Se conduce un coche en primera o tercera persona, se busca una calle por su nombre y se salta a ella desde el plano. Tarde, ocaso y noche. Simulador de conducción, juego de coches, driving game, Benifayó.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
@@ -56,13 +56,12 @@ kbd{font:600 13px/1 "Barlow Condensed",Arial;opacity:.75;border:1px solid #fff7;
  <button id="b-ir" disabled>Conducir</button>
  <div id="barra"><div id="prog"></div></div><div id="estado">Preparando el plano del pueblo</div>
  <dl><dt>W A S D o flechas</dt><dd>Conducir</dd><dt>C</dt><dd>1.ª o 3.ª persona</dd><dt>Espacio</dt><dd>Freno de mano</dd><dt>M</dt><dd>Plano, buscar calle</dd><dt>Ratón</dt><dd>Mirar alrededor</dd><dt>N</dt><dd>Tarde, ocaso, noche</dd></dl>
- <small>Datos © colaboradores de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL), Instituto Geográfico Nacional y <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps</a>. Fachadas, coches aparcados, tráfico y farolas son una recreación.</small>
+ <small>Datos © colaboradores de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL), foto aérea PNOA y relieve del <a href="https://www.scne.es" target="_blank" rel="noopener">Instituto Geográfico Nacional</a> (CC BY 4.0, scne.es) y <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps</a>. Materiales y cielos de Poly Haven (CC0). Coche: «CarConcept», de Eric Chadwick, DGG y Khronos. Tráfico: thcyrax, Daniel Zhabotinsky, nicovandijk, Han66st e IAmXenith, en Sketchfab. Todos, modificados, bajo <a href="https://creativecommons.org/licenses/by/4.0/deed.es" target="_blank" rel="noopener">CC BY 4.0</a>. Las fachadas, los coches aparcados, el tráfico y las farolas son una recreación.</small>
 </section>
 <section id="mapa" hidden>
  <div id="sup"><form id="busca"><input id="q" list="calles" placeholder="Busca tu calle" aria-label="Busca una calle" autocomplete="off"><button>Ir</button></form><div id="nota">Toca cualquier calle para aparecer en ella.</div><button id="b-cierra">Cerrar</button></div>
  <datalist id="calles"></datalist><canvas id="plano"></canvas><div id="zoom"><button id="z-mas" aria-label="Acercar">+</button><button id="z-men" aria-label="Alejar">−</button></div>
 </section>
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script>
-<script src="mundo.js"></script>
-<script src="juego.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"}}</script>
+<script type="module" src="juego.js"></script>
 </body></html>
