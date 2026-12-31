@@ -18,12 +18,12 @@ export function laminaHojas(aniso) {
 }
 export function matHoja(map, uni, viento) {
   const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: .62, side: THREE.DoubleSide, alphaTest: .5, alphaToCoverage: true });
-  m.onBeforeCompile = s => { s.uniforms.uT = viento; s.uniforms.uSol = uni.sol; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aH;uniform float uT;varying float vH;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvH=aH;if(aH<1.5){vec3 w=instanceMatrix[3].xyz;transformed.xz+=vec2(sin(uT*1.7+w.x+position.y*2.),cos(uT*1.3+w.z+position.x*2.))*.018*max(position.y,0.);}');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vH;uniform vec3 uSol;').replace('#include <map_fragment>', 'if(vH<1.5){vec4 t=texture2D(map,vMapUv);vec2 z=vMapUv*vec2(1024.,512.);float ml=max(0.,.5*log2(max(dot(dFdx(z),dFdx(z)),dot(dFdy(z),dFdy(z)))));t.a*=1.+ml*.28;diffuseColor*=t;diffuseColor.rgb*=vH;}')
+  m.onBeforeCompile = s => { s.uniforms.uT = viento; s.uniforms.uSol = uni.sol; s.uniforms.uG = uni.tec; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aH;uniform float uT;varying float vH;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvH=aH;if(aH<1.5){vec3 w=instanceMatrix[3].xyz;transformed.xz+=vec2(sin(uT*1.7+w.x+position.y*2.),cos(uT*1.3+w.z+position.x*2.))*.018*max(position.y,0.);}');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vH;uniform vec3 uSol;uniform vec4 uG;').replace('#include <map_fragment>', 'if(vH<1.5){vec4 t=texture2D(map,vMapUv);vec2 z=vMapUv*vec2(1024.,512.);float ml=max(0.,.5*log2(max(dot(dFdx(z),dFdx(z)),dot(dFdy(z),dFdy(z)))));t.a*=1.+ml*.28;diffuseColor*=t;diffuseColor.rgb*=vH;}')
       .replace('#include <alphatest_fragment>', 'if(vH<1.5){diffuseColor.a=clamp((diffuseColor.a-.5)/max(fwidth(diffuseColor.a),1e-4)+.5,0.,1.);if(diffuseColor.a<=0.)discard;}else diffuseColor.a=1.;')
       .replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal),nonPerturbedNormal=normal;float faceDirection=1.;')
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
-if(vH<1.5){vec3 l=normalize((viewMatrix*vec4(uSol,0.)).xyz);float tr=pow(max(dot(-l,normalize(vViewPosition)),0.),3.)*.9+.25*max(-dot(normal,l),0.);reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.25,1.25,.45)*tr*length(reflectedLight.directDiffuse+.02)*.6;reflectedLight.indirectDiffuse*=vH;reflectedLight.indirectSpecular*=.35;reflectedLight.directSpecular*=.5;}`); };
+if(vH<1.5){vec3 l=normalize((viewMatrix*vec4(uSol,0.)).xyz);float tr=pow(max(dot(-l,normalize(vViewPosition)),0.),3.)*.9+.25*max(-dot(normal,l),0.);reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.25,1.25,.45)*tr*uG.w*length(reflectedLight.directDiffuse+.02)*.8;reflectedLight.indirectDiffuse*=vH;reflectedLight.indirectSpecular*=.35;reflectedLight.directSpecular*=.5;}`); };
   return m;
 }
 const nuevo = () => ({ p: [], n: [], u: [], c: [], h: [], i: [], v: 0 });
