@@ -7,6 +7,7 @@ Mapa 3D a escala 1:1 de Benifaió (Valencia) para conducir en primera y tercera 
 | `mundo.js` | Geometría de calles, edificios, puentes y túneles; colisiones |
 | `materiales.js` | Materiales fotográficos, ortofoto y fachadas con huecos con profundidad |
 | `imagen.js` | Cielo HDR, sombras con penumbra, oclusión, reflejos en el suelo, luz volumétrica, desenfoque de movimiento y etalonaje |
+| `huellas.js` | Marcas de neumático: rodadas hundidas en tierra y goma en el asfalto |
 | `clima.js` | Partículas: lluvia, motas, humo, polvo y agua levantada |
 | `vida.js` | Vegetación, coches del tráfico y sierras lejanas |
 | `juego.js` | Conducción, cámaras, tráfico, mandos, plano, dinero, gasolina y sonido |
