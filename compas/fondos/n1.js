@@ -34,8 +34,12 @@ vec3 fondo(vec2 p, float suelo, float an){
   float g = atan(q.x, q.y) / TAU * 18. + tiempo * .05, f = abs(fract(g) - .5) * 2.; c = mix(c, luz, smoothstep(.5, .5 + .02 / max(length(q), .05), f) * (.05 + .13 * rayos + .06 * bombo * rayos) * smoothstep(1.3, .1, length(q)));
   // triángulos que salen del sol con cada tiempo
   for (float i = 0.; i < 3.; i++) { float e = fract(tiempo) + i, d = abs(sdPoli(q, 3., r + e * .17)) - .004 * (3. - e); c = mix(c, luz, smoothstep(px, -px, d) * .4 * (1. - e / 3.) * (.3 + .7 * energia)); }
-  // el sol: un triángulo hecho de triángulos
-  float d = sdPoli(q, 3., r), d2 = sdPoli(q * vec2(1., -1.), 3., r * .5), d3 = sdPoli(q, 3., r * .25); vec3 k = mix(luz, cielo2, .16 + .1 * clamp(-q.y / r + .2, 0., 1.)); k = mix(k, mix(luz, cielo2, .5), smoothstep(px, -px, d2)); k = mix(k, luz * 1.12, smoothstep(px, -px, d3)); c = mix(c, k, smoothstep(px, -px, d)); c += luz * .25 * exp(-max(d, 0.) * 9.) * (.6 + .4 * bombo) * step(0., d);
+  // el sol: una pirámide vista desde arriba. El pico se pasea despacio y en cada tiempo se enciende una de sus tres caras
+  float d = sdPoli(q, 3., r); vec2 A = vec2(.2 * sin(tiempo * .11), .1 * cos(tiempo * .083) - .02) * r, u = q - A, v0 = vec2(0., r) - A, v1 = vec2(.866, -.5) * r - A, v2 = vec2(-.866, -.5) * r - A;
+  float k0 = v0.x * u.y - v0.y * u.x, k1 = v1.x * u.y - v1.y * u.x, k2 = v2.x * u.y - v2.y * u.x, ca3 = k0 <= 0. && k1 > 0. ? 0. : k1 <= 0. && k2 > 0. ? 1. : 2.;
+  vec3 k = mix(luz, cielo2, ca3 < .5 ? .3 : ca3 < 1.5 ? .48 : .1); k = mix(k, luz * 1.1, (1. - step(.5, abs(ca3 - mod(floor(tiempo), 3.)))) * exp(-fract(tiempo) * 2.5) * .75 * energia);
+  float ar = min(abs(k0) / length(v0) + 9. * step(dot(u, v0), 0.), min(abs(k1) / length(v1) + 9. * step(dot(u, v1), 0.), abs(k2) / length(v2) + 9. * step(dot(u, v2), 0.))); k = mix(k, luz * 1.15, smoothstep(px * 1.5, 0., ar - .0016) * .8); k += luz * .5 * exp(-length(u) * 26.) * (.5 + .8 * bombo);
+  c = mix(c, k, smoothstep(px, -px, d)); c += luz * .25 * exp(-max(d, 0.) * 9.) * (.6 + .4 * bombo) * step(0., d);
   // cordillera en cuatro planos
   for (float i = 0.; i < 4.; i++) { float u = i / 3., ca, x = p.x + cam.x * (.0022 + .0062 * u * u), m = picos(x + i * 7.3, mix(2.1, 3.4, azar(i + 2.)), mix(.5, .16, u) * (1. + .05 * pulso * (1. - u)), i * 31., ca), h = p.y - suelo; vec3 b = mix(mix(forma2, cielo2, .55 * (1. - u)), mix(forma, cielo2, .42 * (1. - u)), ca); b = mix(b, mix(cielo2, forma, u * .75), smoothstep(.16, -.05, h) * .6); c = mix(c, b, smoothstep(px * 1.2, -px * 1.2, h - m)); }
   return c;
