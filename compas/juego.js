@@ -3,7 +3,9 @@
 const { crea, clona, coloca, paso, DT, PASOS } = Nucleo, { hex } = Pintor, lim = Nucleo.lim, $ = id => document.getElementById(id);
 // ---------- lo que se guarda en este navegador
 const VACIO = { v: 1, niveles: {}, aj: { musica: .9, efectos: .7, ajuste: 0, calma: false, calidad: 'auto', porciento: true, autopuntos: true, fps: false }, cara: 'vertice', estela: 'cinta', choque: 'trozos', c1: '#ffd53d', c2: '#ff3f6e', ultimo: 'n1', creados: [], vistos: {} };
-let D = structuredClone(VACIO); try { const g = JSON.parse(localStorage.getItem('compas') || 'null'); if (g && typeof g === 'object') D = { ...D, ...g, aj: { ...D.aj, ...g.aj }, niveles: g.niveles || {}, creados: Array.isArray(g.creados) ? g.creados : [] }; } catch {}
+// lo guardado puede venir roto, a medias o de otra versión: se queda lo que tenga sentido y lo demás, como nuevo
+const D = structuredClone(VACIO); try { const g = JSON.parse(localStorage.getItem('compas') || 'null'), igual = (a, b) => typeof a === typeof b && Array.isArray(a) === Array.isArray(b) && (typeof a !== 'number' || isFinite(a)), num = (v, z = Infinity) => v > 0 && v <= z ? +v : 0;
+  if (g && igual(g, {})) for (const k in g) { if (k === 'aj') { for (const j in D.aj) if (g.aj && igual(g.aj[j], D.aj[j])) D.aj[j] = g.aj[j]; } else if (k === 'niveles') { for (const [id, r] of Object.entries(g.niveles || {})) if (r && typeof r === 'object') D.niveles[id] = { ...r, n: num(r.n, 1), p: num(r.p, 1), mon: [0, 1, 2].map(i => r.mon?.[i] ? 1 : 0), int: num(r.int), toq: num(r.toq), hecho: !!r.hecho }; } else if (k === 'c1' || k === 'c2' ? /^#[0-9a-f]{6}$/i.test(g[k]) : !(k in VACIO) || igual(g[k], VACIO[k]) && g[k] !== null) D[k] = g[k]; } } catch {}
 const guarda = () => { try { localStorage.setItem('compas', JSON.stringify(D)); } catch {} }, marca = id => D.niveles[id] ||= { n: 0, p: 0, mon: [0, 0, 0], int: 0, toq: 0, hecho: false };
 if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches && !D.vistos.calma) { D.aj.calma = true; D.vistos.calma = 1; }
 
@@ -11,8 +13,8 @@ const P = Pintor.crea($('c')), oye = {}; let G = null, ms0 = 0, ven = { w: 1, h:
 const avisa = (k, ...x) => oye[k]?.(...x);
 // ---------- tamaño y calidad
 const CAL = [{ esc: 1, fondo: .5, capas: 6, espejo: 1 }, { esc: .8, fondo: .42, capas: 5, espejo: 1 }, { esc: .62, fondo: .4, capas: 4, espejo: 0 }, { esc: .48, fondo: .4, capas: 3, espejo: 0 }]; let nivCal = { alta: 0, media: 1, baja: 2 }[D.aj.calidad] ?? 0, lento = 0, cuadros = 0, fps = 0;
-function mide() { const r = Math.min(2, devicePixelRatio || 1), w = innerWidth, h = innerHeight; ven = { w, h }; if (!P) return; const c = { ...CAL[nivCal] }, tope = Math.sqrt(3.2e6 / (w * r * h * r)); c.esc *= Math.min(1, tope); P.cal.px = r; P.mide(w * r, h * r, c); const q = $('c').style; q.width = w + 'px'; q.height = h + 'px'; }
-addEventListener('resize', mide); mide();
+function mide() { const r = Math.min(2, devicePixelRatio || 1), w = innerWidth, h = innerHeight; ven = { w, h }; if (!P) return; if (G) G.pintar = true; const c = { ...CAL[nivCal] }, tope = Math.sqrt(3.2e6 / (w * r * h * r)); c.esc *= Math.min(1, tope); P.cal.px = r; P.mide(w * r, h * r, c); const q = $('c').style; q.width = w + 'px'; q.height = h + 'px'; }
+addEventListener('resize', mide); $('c').addEventListener('webglcontextrestored', mide); mide();
 function vigila(dt) { fps += (1 / Math.max(dt, .001) - fps) * .05; if (D.aj.calidad !== 'auto' || dt > .2) return; cuadros++; if (dt > .0215) lento++; if (cuadros >= 90) { if (lento > 40 && nivCal < 3) { nivCal++; mide(); } cuadros = lento = 0; } }
 
 // ---------- niveles y escenas ya preparados
@@ -86,5 +88,5 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { if 
 // ---------- mando de consola
 let mb = []; function mando(ms) { const g = navigator.getGamepads ? [...navigator.getGamepads()].find(Boolean) : null; if (!g) return; const b = g.buttons.map(q => q.pressed), eje = [g.axes[0] < -.6, g.axes[0] > .6, g.axes[1] < -.6, g.axes[1] > .6], ya = i => b[i] && !mb[i]; if (G && !G.robot && G.est !== 'pausa' && !oye.menu?.()) for (const i of G.modo === 'practica' ? [0, 1, 4, 5, 6, 7, 12] : [0, 1, 2, 3, 4, 5, 6, 7, 12]) { if (b[i] !== !!mb[i]) boton('m' + i, b[i], ms); } const pul = { ok: ya(0), atras: ya(1), pausa: ya(9), x: ya(2), y: ya(3), iz: ya(14) || eje[0] && !mb.eje?.[0], de: ya(15) || eje[1] && !mb.eje?.[1], ar: ya(12) || eje[2] && !mb.eje?.[2], ab: ya(13) || eje[3] && !mb.eje?.[3] }; mb = b; mb.eje = eje; for (const k in pul) if (pul[k]) avisa('mando', k); }
 
-globalThis.Juego = { get D() { return D; }, guarda, marca, get G() { return G; }, P, juega, arranca, reinicia, pausa, sigue, punto, quitaPunto, boton, suelta, precarga, busca, oye, mide, para() { turno++; Sonido.para(); G = null; }, calidad(k) { D.aj.calidad = k; nivCal = { alta: 0, media: 1, baja: 2 }[k] ?? 0; cuadros = lento = 0; mide(); guarda(); }, get fps() { return fps; }, get nivCal() { return nivCal; }, olvida: id => { for (const k of [...hechos.keys()]) if (k.startsWith(id)) hechos.delete(k); }, VACIO };
+globalThis.Juego = { D, guarda, marca, get G() { return G; }, P, juega, arranca, reinicia, pausa, sigue, punto, quitaPunto, boton, suelta, precarga, busca, oye, mide, para() { turno++; Sonido.para(); G = null; }, calidad(k) { D.aj.calidad = k; nivCal = { alta: 0, media: 1, baja: 2 }[k] ?? 0; cuadros = lento = 0; mide(); guarda(); }, get fps() { return fps; }, get nivCal() { return nivCal; }, olvida: id => { for (const k of [...hechos.keys()]) if (k.startsWith(id)) hechos.delete(k); }, VACIO };
 })();

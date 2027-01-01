@@ -101,26 +101,29 @@ const hex = s => { if (Array.isArray(s)) return s; const n = parseInt(s.slice(1)
 
 function crea(lienzo) {
   const gl = lienzo.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance', desynchronized: false }); if (!gl) return null;
-  gl.getExtension('EXT_color_buffer_float'); gl.getExtension('EXT_color_buffer_half_float'); const par = gl.getExtension('KHR_parallel_shader_compile');
+  // todo lo que vive en la tarjeta gráfica se crea aquí dentro, porque puede perderse (al cambiar de aplicación en un móvil, por ejemplo) y hay que rehacerlo
+  let par, vq, ib, vi, baja, sube, final; const TAM = 20, estilos = {}; let cap = 4096, dat = new Float32Array(cap * TAM), n = 0;
+  const monta = () => { gl.getExtension('EXT_color_buffer_float'); gl.getExtension('EXT_color_buffer_half_float'); par = gl.getExtension('KHR_parallel_shader_compile');
   const q = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, q); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-  const vq = gl.createVertexArray(); gl.bindVertexArray(vq); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  const TAM = 20; let cap = 4096, dat = new Float32Array(cap * TAM), n = 0; const ib = gl.createBuffer(), vi = gl.createVertexArray();
+  vq = gl.createVertexArray(); gl.bindVertexArray(vq); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  ib = gl.createBuffer(); vi = gl.createVertexArray();
   gl.bindVertexArray(vi); gl.bindBuffer(gl.ARRAY_BUFFER, q); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, ib); for (let i = 0; i < 5; i++) { gl.enableVertexAttribArray(i + 1); gl.vertexAttribPointer(i + 1, 4, gl.FLOAT, false, TAM * 4, i * 16); gl.vertexAttribDivisor(i + 1, 1); } gl.bindVertexArray(null);
+  baja = programa(VS_FONDO, FS_BAJA); sube = programa(VS_FONDO, FS_SUBE); final = programa(VS_FONDO, FS_FINAL); for (const id in estilos) estilos[id] = hazEstilo(estilos[id].n); ef = es = null; br = []; W = H = 0; };
 
   const programa = (vs, fs) => { const p = gl.createProgram(), S = [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].map(([t, s]) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); gl.attachShader(p, o); return o; }); gl.linkProgram(p); return { p, S, u: null }; };
   const listo = P => !par || gl.getProgramParameter(P.p, par.COMPLETION_STATUS_KHR);
-  const usa = P => { if (!P.u) { if (!gl.getProgramParameter(P.p, gl.LINK_STATUS)) throw new Error('Programa de dibujo: ' + (P.S.map(s => gl.getShaderInfoLog(s)).join('\n') || gl.getProgramInfoLog(P.p))); P.u = {}; const k = gl.getProgramParameter(P.p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < k; i++) { const c = gl.getActiveUniform(P.p, i).name.replace('[0]', ''); P.u[c] = gl.getUniformLocation(P.p, c); } } gl.useProgram(P.p); return P.u; };
-  const baja = programa(VS_FONDO, FS_BAJA), sube = programa(VS_FONDO, FS_SUBE), final = programa(VS_FONDO, FS_FINAL), estilos = {};
+  const usa = P => { if (!P.u) { if (gl.isContextLost()) return {}; if (!gl.getProgramParameter(P.p, gl.LINK_STATUS)) throw new Error('Programa de dibujo: ' + (P.S.map(s => gl.getShaderInfoLog(s)).join('\n') || gl.getProgramInfoLog(P.p))); P.u = {}; const k = gl.getProgramParameter(P.p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < k; i++) { const c = gl.getActiveUniform(P.p, i).name.replace('[0]', ''); P.u[c] = gl.getUniformLocation(P.p, c); } } gl.useProgram(P.p); return P.u; };
   // un «estilo» por nivel: su fondo, la trama de sus bloques y su suelo
-  const estilo = (id, n) => estilos[id] ||= { f: programa(VS_FONDO, FS_FONDO(n || {})), g: programa(VS_FIG, FS_FIG(n || {})) };
+  const hazEstilo = n => ({ n, f: programa(VS_FONDO, FS_FONDO(n)), g: programa(VS_FIG, FS_FIG(n)) }), estilo = (id, n) => estilos[id] ||= hazEstilo(n || {});
 
   // texturas donde se dibuja, con media precisión si se puede
   let fmt = [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT], esc = 1;
   const tex = (w, h, f) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, f[0], w, h, 0, f[1], f[2], null); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); const b = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, b); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return { t, b, w, h, ok: gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE }; };
   const libera = o => { if (o) { gl.deleteTexture(o.t); gl.deleteFramebuffer(o.b); } };
+  let W = 0, H = 0, ef = null, es = null, br = [], pide = null; const cal = { esc: 1, fondo: .5, capas: 5, espejo: 1 }; monta();
   { const p = tex(4, 4, fmt); if (!p.ok) { fmt = [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE]; esc = 2; } libera(p); }
-  let W = 0, H = 0, ef = null, es = null, br = [], cal = { esc: 1, fondo: .5, capas: 5, espejo: 1 };
-  function mide(w, h, c) { Object.assign(cal, c); w = Math.max(16, Math.round(w * cal.esc)); h = Math.max(16, Math.round(h * cal.esc)); const fw = Math.max(8, Math.round(w * cal.fondo)), fh = Math.max(8, Math.round(h * cal.fondo)); if (w === W && h === H && ef && ef.w === fw && br.length === cal.capas) return; W = w; H = h; lienzo.width = w; lienzo.height = h; libera(ef); libera(es); br.forEach(libera); ef = tex(fw, fh, fmt); es = tex(w, h, fmt); br = []; let a = w, b = h; for (let i = 0; i < cal.capas; i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); br.push(tex(a, b, fmt)); } }
+  lienzo.addEventListener('webglcontextlost', e => e.preventDefault()); lienzo.addEventListener('webglcontextrestored', () => { monta(); if (pide) mide(...pide); });
+  function mide(w, h, c) { pide = [w, h]; Object.assign(cal, c); w = Math.max(16, Math.round(w * cal.esc)); h = Math.max(16, Math.round(h * cal.esc)); const fw = Math.max(8, Math.round(w * cal.fondo)), fh = Math.max(8, Math.round(h * cal.fondo)); if (w === W && h === H && ef && ef.w === fw && br.length === cal.capas) return; W = w; H = h; lienzo.width = w; lienzo.height = h; libera(ef); libera(es); br.forEach(libera); ef = tex(fw, fh, fmt); es = tex(w, h, fmt); br = []; let a = w, b = h; for (let i = 0; i < cal.capas; i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); br.push(tex(a, b, fmt)); } }
   const a = { // lo que lee el que monta la escena
     gl, lienzo, TIPO, get W() { return W; }, get H() { return H; }, get n() { return n; }, cal, mide, estilo, perdido: () => gl.isContextLost(),
     preparado: id => { const e = estilos[id]; return !e || listo(e.f) && listo(e.g); },
