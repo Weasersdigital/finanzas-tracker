@@ -49,6 +49,8 @@ function compila(def) {
     texto: (b, y, txt, o) => { nv.textos.push({ b, x: nv.x(b), y, txt, ...o }); },
     // cámara: [tiempo, {zoom, giro (grados), dy, dur}]
     camara: (b, q) => { nv.cam.push({ b, dur: 1, ...q }); },
+    // la pantalla da la vuelta como una página y se juega hacia el otro lado; con v = 0 vuelve. No cambia las reglas. Ponlo donde no pase nada durante un tiempo
+    voltea: (b, v = 1) => { nv.cam.push({ b, voltea: v, dur: .6, y: N.y(b) }); },
     // pasillo de paredes en diagonal, paralelas al vuelo ideal de la onda entre dos tiempos. hueco: casillas libres por encima y por debajo del centro (número o función del tiempo)
     pasillo(b0, b1, o = {}) {
       const { hueco = 1.6, suelo = true, techo = true } = o, s = N.estado(b0), y0 = o.y0 ?? s.y0, y1 = o.y1 ?? s.y1 ?? 10; juega(b1); const at = b => ys[Math.min(ys.length - 1, Math.round(b * PASOS))], V = [[b0, at(b0)]], H = typeof hueco === 'function' ? hueco : () => hueco; let d = null;

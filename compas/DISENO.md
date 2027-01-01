@@ -29,7 +29,7 @@ La dificultad se cuenta en lados: un triángulo es lo más fácil y un círculo,
 
 - **Formas**: cubo, nave, bola, platillo, onda y rayo. Cada una hace una sola cosa con el botón.
 - **Mundo**: bloques, cuestas en diagonal, pinchos, sierras, aros, trampolines y monedas. Todo puede moverse, y se mueve con el tiempo de la canción, así que está en el mismo sitio en cada intento.
-- **Cambios**: de forma, de gravedad, de tamaño, de velocidad, y el **gemelo**: otro personaje reflejado en el eje del tramo que hace lo mismo del revés. Si se estrella uno, mueren los dos.
+- **Cambios**: de forma, de gravedad, de tamaño, de velocidad; **voltea**, que da la vuelta a la pantalla como una página y hace jugar hacia el otro lado; y el **gemelo**: otro personaje reflejado en el eje del tramo que hace lo mismo del revés. Si se estrella uno, mueren los dos.
 
 ## Cómo se hace un nivel
 
@@ -41,8 +41,19 @@ La dificultad se cuenta en lados: un triángulo es lo más fácil y un círculo,
 
 - `nucleo.js`: las reglas. No dibuja ni suena, así que se prueba con node.
 - `niveles.js` y `niveles/`: cómo se describe un nivel y los seis niveles.
+- `gente.js`: imita a una persona con más o menos pulso. `generador.js`: inventa niveles sobre las notas de una canción y los examina con esa gente. `inventados.js`: qué nivel toca hoy y los que se piden. `dias.js`: recetas ya comprobadas de un año de niveles del día.
 - `pintor.js`: el dibujo con WebGL. `escena.js`: qué se dibuja en cada cuadro. `fondos/`: el mundo de cada nivel.
 - `juego.js`: la partida (reloj, botón, práctica, guardar). `menu.js`: las pantallas. `editor.js`: crear niveles.
 - `sonido.js` y `musica/`: canciones grabadas (`.mp3`) y sus golpes (`.json`).
-- `herramientas/`: el sintetizador propio y las partituras de las canciones.
+- `herramientas/`: el sintetizador propio, las partituras de las canciones y `dias.js`, que prepara el calendario.
 - `pruebas/`: robots que juegan los niveles.
+
+## El nivel de hoy y los inventados
+
+El generador compone un nivel entero a partir de un número, una canción y una dificultad: el mismo número da siempre el mismo nivel, en cualquier navegador.
+
+1. Reparte la canción en tramos y le da a cada uno forma, velocidad y alguna gracia (por el techo, con gemelo, con la gravedad que cambia a mitad).
+2. Decide cuándo se toca, siempre sobre notas, y coloca el mundo alrededor de la trayectoria. Las frases que se repiten en la canción se juegan igual.
+3. Lo examina: lo juegan la partitura y catorce personas imitadas con 25 ms de error en cada tramo. La frase que falla o que es demasiado cruel se vuelve a inventar.
+
+El de hoy sale del calendario `dias.js`, donde cada día ya viene comprobado con sesenta partidas. El lunes es fácil y el domingo, durísimo. Si el calendario se acaba, el juego lo inventa y lo examina en el momento.
