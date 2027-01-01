@@ -1,0 +1,23 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Tizo y el Faro Apagado</title>
+<meta name="claude:search" content="Juego de plataformas 2D original para ordenador. Llevas a Tizo, una brasa que corre, salta, rebota en cuerdas de tender y enciende faroles hasta que amanece en la isla. Primera isla completa: tres niveles, una torre y un jefe cangrejo con campana. Dibujo nítido de noche a amanecer y música propia. También: plataformas, platformer, arcade, videojuego de saltos.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0}body{color-scheme:dark;background:#1d1228;color:#fff3ea;font:17px/1.5 "Nunito Sans",Verdana,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;margin:auto;display:block}[hidden]{display:none!important}
+.capa{position:fixed;inset:0;overflow:auto;display:grid;align-content:safe center;justify-items:start;gap:14px;padding:24px max(6vw,20px)}#pausa,#ajustes{background:#1d1228d9;justify-items:center}#resumen{justify-items:start}
+h1,h2{font-family:"Baloo 2","Trebuchet MS",sans-serif;font-weight:800;line-height:.98;margin:0;text-wrap:balance}h1{font-size:clamp(46px,7vw,92px);max-width:7.5em}h2{font-size:clamp(32px,4vw,46px)}p{margin:0;max-width:44ch}
+button{font:600 20px/1.1 "Baloo 2","Trebuchet MS",sans-serif;color:#2a1833;background:#ffe3c2;border:0;border-radius:12px;min-height:48px;padding:10px 22px;cursor:pointer}button:hover{background:#fff}button:focus-visible,input:focus-visible{outline:4px solid #35b9b4;outline-offset:3px}.p{background:#ff6b4a}.p:hover{background:#ff8a6e}button:disabled{background:#5b4766;color:#d6c6dc;cursor:default}
+#niv{display:flex;flex-wrap:wrap;gap:10px;max-width:780px}#niv button{text-align:start;width:180px;min-height:84px}#niv small{display:block;font:400 15px/1.3 "Nunito Sans",sans-serif;margin-top:4px}
+.fila{display:flex;flex-wrap:wrap;gap:10px}kbd{background:#ffe3c2;color:#2a1833;border-radius:6px;padding:2px 9px;font:700 15px "Nunito Sans",sans-serif}#teclas{display:flex;flex-wrap:wrap;gap:8px 20px;max-width:780px;font-size:16px}
+.caja{background:#33203f;border-radius:18px;padding:26px 30px;display:grid;gap:12px;width:min(560px,100%)}.caja label,.f{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:44px}input[type=range]{width:200px;accent-color:#ff6b4a}input[type=checkbox]{width:26px;height:26px;accent-color:#ff6b4a}.caja button.t{min-width:130px;font-size:17px;padding:8px 12px;min-height:44px}
+#ajustes .caja{width:min(940px,100%)}.dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 48px}.dos>div{display:grid;gap:8px;align-content:start}#aviso{position:fixed;left:50%;top:15%;translate:-50% 0;background:#ffe3c2;color:#2a1833;padding:14px 22px;border-radius:12px;max-width:min(560px,90vw);font-size:18px;text-align:center}
+</style></head><body>
+<canvas id="c" aria-label="Pantalla del juego"></canvas>
+<div class="capa" id="menu"><h1>Tizo y el Faro Apagado</h1><p id="m-t"></p><p id="m-tactil" hidden><b>Este juego se maneja con teclado o mando.</b> Ábrelo en un ordenador.</p><div id="niv"></div><div id="teclas"></div><div class="fila"><button id="m-aj">Ajustes</button><button id="m-pc">Pantalla completa</button></div></div>
+<div class="capa" id="pausa" hidden><div class="caja"><h2>Pausa</h2><button class="p" id="p-si">Seguir</button><button id="p-re">Empezar el nivel de nuevo</button><button id="p-aj">Ajustes</button><button id="p-me">Salir al menú</button></div></div>
+<div class="capa" id="ajustes" hidden><div class="caja"><h2>Ajustes</h2><div class="dos"><div><label>Música <input type="range" id="a-m" min="0" max="1" step=".05"></label><label>Efectos <input type="range" id="a-e" min="0" max="1" step=".05"></label><label>Jugar sin reloj <input type="checkbox" id="a-r"></label><label>Llama infinita: los golpes no quitan llama <input type="checkbox" id="a-l"></label><label>Menos destellos y temblores <input type="checkbox" id="a-c"></label></div><div id="a-t"></div></div><button class="p" id="a-ok">Listo</button></div></div>
+<div class="capa" id="resumen" hidden><div class="caja"><h2 id="r-t"></h2><p id="r-x"></p><div id="r-b" style="display:grid;gap:8px"></div><button class="p" id="r-si"></button><button id="r-me">Ir al menú</button></div></div>
+<div id="aviso" role="status" hidden></div>
+<script src="mundo.js"></script><script src="niveles.js"></script><script src="sonido.js"></script><script src="arte.js"></script><script src="juego.js"></script>
+</body></html>
