@@ -62,13 +62,13 @@ void main(){ int t = int(v1.y + .5); float a0 = v1.z, a1 = v1.w, d, gr = v4.x; v
   else if (t == 7) { vec2 q = vec2(abs(p.x), p.y), s = vec2(sin(a0), cos(a0)); float r = h.x - a1; d = (s.y * q.x > s.x * q.y ? length(q - s * r) : abs(length(q) - r)) - a1; }
   else if (t == 8) { float l = clamp(1. - length(p / h), 0., 1.); sale = vec4(rel * ar * pow(l, a0), 0.); return; } // luz redonda
   else if (t == 9) { vec2 u = p / h; float l = pow(clamp(1. - abs(u.x), 0., 1.), a0) * mix(1., clamp(1. - u.y, 0., 2.) * .5, a1); sale = vec4(rel * ar * l, 0.); return; } // haz de luz; a1: se apaga hacia arriba
-  else if (t == 10) { d = sdCaja(p, h); float u = p.y / (2. * h.y) + .5; rel = trama(wp, u); ar *= mix(1., smoothstep(-.5, 4.5, wp.y - a0), a1); } // bloque con trama; a1: se deshace al acercarse a la altura a0
+  else if (t == 10 || t == 16) { float u = v3.a < 0. ? clamp((wp.y - v3.x) / v3.y, 0., 1.) : p.y / (2. * h.y) + .5; if (t == 10) d = sdCaja(p, h) - px * .7; else { vec2 q = p; if (a0 > .5 && a0 < 2.5) q.x = -q.x; if (a0 > 1.5) q.y = -q.y; d = max(dot(q, normalize(h.yx)), max(-h.x - q.x, -h.y - q.y) - px * .7); } rel = trama(wp, u); if (t == 10) ar *= mix(1., smoothstep(-.5, 4.5, wp.y - a0), a1); } // bloque con trama (a1: se deshace al acercarse a la altura a0) o cuña (a0: esquina del ángulo recto). Si el borde tiene opacidad negativa, trae la base y el alto de la pieza a la que pertenece
   else if (t == 11) { float z = a1 > 0. ? wp.y - a0 : a0 - wp.y; if (z < 0.) discard; sale = vec4(losas(vec2(wp.x, a0 - z), z), 1.); return; } // suelo (a1 = 0) o techo (a1 = 1) que empieza en y = a0
   else if (t == 12) { d = min(sdCaja(p, vec2(h.x, a0)), sdCaja(p, vec2(a0, h.y))); }
   else if (t == 13) { d = max(length(p + vec2(0., h.y)) - h.x, -p.y - h.y); } // media luna apoyada
   else if (t == 15) { if (abs(p.x) > h.x) discard; d = abs(p.y) - h.y; } // cinta: trozos que se pegan sin que se note la junta
   else d = sdTramo(p, vec2(-h.x + h.y, 0.), vec2(h.x - h.y, 0.)) - h.y; // 14: tramo con puntas redondas
-  float den = clamp(.5 - d / px, 0., 1.), bor = gr > 0. ? clamp(.5 - (abs(d + gr * .5) - gr * .5) / px, 0., 1.) * v3.a : 0.;
+  float den = clamp(.5 - d / px, 0., 1.), bor = gr > 0. && v3.a > 0. ? clamp(.5 - (abs(d + gr * .5) - gr * .5) / px, 0., 1.) * v3.a : 0.;
   float al = max(ar * den * (1. - bor), 0.) ; vec3 c = rel * al + v3.rgb * bor * den; al += bor * den;
   if (v4.y > 0.) { float g = clamp(1. - max(d, 0.) / v4.y, 0., 1.); c += v3.rgb * v4.z * g * g * g * (1. - al); }
   if (al <= 0. && c.r + c.g + c.b <= .002) discard; sale = vec4(c, al * (1. - v4.w)); }`;
@@ -91,7 +91,7 @@ void main(){ vec2 u = uv; float an = res.x / res.y;
   c += texture(res1, u).rgb * resp; c = mix(c, tinte, flash); if (vuelta > 0.) c = mix(c, 1. - clamp(c, 0., 1.), vuelta);
   vec2 q = uv - .5; c *= 1. - vineta * dot(q, q) * 1.6; vec3 x = max(c - .86, 0.); c = min(c, .86) + .14 * (1. - exp(-x / .14)); c += (az(gl_FragCoord.xy + grano) - .5) / 200.; sale = vec4(c, 1.); }`;
 
-const TIPO = { caja: 0, tri: 1, disco: 2, sierra: 3, poli: 4, estrella: 5, galon: 6, arco: 7, luz: 8, haz: 9, bloque: 10, suelo: 11, cruz: 12, media: 13, tramo: 14, cinta: 15 };
+const TIPO = { caja: 0, tri: 1, disco: 2, sierra: 3, poli: 4, estrella: 5, galon: 6, arco: 7, luz: 8, haz: 9, bloque: 10, suelo: 11, cruz: 12, media: 13, tramo: 14, cinta: 15, cuna: 16 };
 const PAL = ['cielo', 'cielo2', 'forma', 'forma2', 'luz', 'bloque', 'bloque2', 'borde', 'piso', 'piso2', 'linea', 'peligro', 'peligro2', 'acento'];
 const hex = s => { if (Array.isArray(s)) return s; const n = parseInt(s.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
 
