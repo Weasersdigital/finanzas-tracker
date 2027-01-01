@@ -128,7 +128,7 @@ const enJuego = e => pant === 'juego' && !abierta() && !e.target.closest?.('butt
 oye.mando = k => { despierta(); const cap = abierta(); if (k === 'pausa') { cap === 'pausa' ? sigue() : Juego.pausa(); return; } if (pant === 'juego' && !cap) { if (k === 'x') Juego.punto(); else if (k === 'y') Juego.quitaPunto(); else if (k === 'atras' && Juego.G?.robot) sale(); return; } const cont = cap ? $(cap) : pant === 'niveles' ? $('carril').children[actual] : $(pant); if (k === 'atras') { if (cap === 'ajustes') cierraAjustes(); else if (cap === 'pausa') sigue(); else if (cap === 'fin') ir('niveles'); else if (pant !== 'inicio') ir('inicio'); } else if (k === 'ok') { const a = document.activeElement; if (a && a !== document.body && cont.contains(a)) a.click(); else if (pant === 'niveles') entra(actual, 'normal'); else if (pant === 'inicio' && !cap) $('i-jugar').click(); else mueve({}, 1, cont); } else if (pant === 'niveles' && !cap && (k === 'iz' || k === 'de')) va(actual + (k === 'de' ? 1 : -1)); else mueve({}, k === 'de' || k === 'ab' ? 1 : -1, cont); };
 
 globalThis.Menu = { ir, entra, di, muestra, mini, get pant() { return pant; }, set pant(p) { pant = p; }, COL, trazo, sale, abierta };
-Sonido.volumen(D.aj); cara(); ir('inicio');
+Sonido.volumen(D.aj); cara(); ir('inicio'); ver('i-dest', !D.aj.calma && !Object.keys(D.niveles).length); // solo hasta que se juega por primera vez
 // si llega una versión nueva mientras se juega, se vuelve a la misma pantalla
 const hot = globalThis.claude?.hot; hot?.snapshot?.(() => ({ pant: pant === 'juego' ? 'niveles' : pant, actual })); hot?.ready?.(d => { if (d?.pant && PANT.includes(d.pant) && d.pant !== 'inicio') { actual = d.actual || 0; ir(d.pant); } });
 })();
