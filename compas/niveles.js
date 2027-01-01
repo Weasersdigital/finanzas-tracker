@@ -23,6 +23,7 @@ function compila(def) {
   const N = {
     nv, x: nv.x, v: nv.v, b: nv.b, y: b => { juega(b); return ys[Math.min(ys.length - 1, Math.round(b * PASOS))]; },
     estado: b => { juega(b); return m.s; }, // forma, gravedad, altura del suelo y del techo en ese momento
+    tramo(b) { let r = [0, null]; for (const e of nv.ev) if (e.b <= b + 1e-9 && e.banda !== undefined) r = e.banda || [0, null]; return r; }, // [suelo, techo] en ese tiempo; techo null si no hay
     // sólidos: (x, y) es la esquina de abajo a la izquierda
     bloque: (x, y, w = 1, h = 1, o) => pon('bloque', x + w / 2, y + h / 2, w, h, o), losa: (x, y, w = 1, o) => pon('bloque', x + w / 2, y + .25, w, .5, { losa: 1, ...o }),
     // cuñas: bloques cortados en diagonal; (x, y) es la esquina de abajo a la izquierda de su caja. r = esquina del ángulo recto: 0 abajo izquierda (baja), 1 abajo derecha (sube), 2 arriba derecha (techo que baja), 3 arriba izquierda (techo que sube)
