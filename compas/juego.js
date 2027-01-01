@@ -69,7 +69,7 @@ function cuenta(f, todo) { if (G.def.propio && G.modo === 'prueba') { if (todo) 
 // ---------- cada cuadro
 const FANT = { usados: [], monedas: [], toques: 0, muerto: 0, fin: 0 };
 function cuadro(ms) {
-  requestAnimationFrame(cuadro); const dt = Math.min(.1, Math.max(0, (ms - ms0) / 1000)); ms0 = ms; if (document.hidden || !G || !P || P.perdido()) return; mando(ms); if (!G || G.est === 'pausa' && !G.pintar) return; G.pintar = false; const { nv, M } = G, seg = 60 / nv.bpm, O = { ven, c1: hex(D.c1), c2: hex(D.c2), cara: D.cara, estela: D.estela, calma: D.aj.calma, monedas: G.demo ? null : D.niveles[nv.id]?.mon };
+  requestAnimationFrame(cuadro); const dt = Math.min(.1, Math.max(0, (ms - ms0) / 1000)); ms0 = ms; if (document.hidden || !G || !P || P.perdido()) return; mando(ms); if (!G || G.est === 'pausa' && !G.pintar) return; G.pintar = false; const { nv, M } = G, seg = 60 / nv.bpm, O = { ven, c1: hex(D.c1), c2: hex(D.c2), cara: D.cara, estela: D.estela, calma: D.aj.calma, monedas: G.demo ? null : D.niveles[nv.id]?.mon, puntos: G.puntos.length ? G.puntos : null };
   if (G.est === 'juega') {
     if (G.sonando && Sonido.activo) G.b = Sonido.tiempo(ms); else { if (G.ms === null) G.ms = ms; G.b += Math.min(.1, (ms - G.ms) / 1000) / seg; G.ms = ms; const b = G.b; G.msDe = t => ms - (b - t) * seg * 1000; }
     if (G.b < G.control) { const i = G.hist.length - Math.round((G.control - G.b) * PASOS), h = G.hist[Math.max(0, i)], s = h && G.control > 0 ? { ...FANT, ...h } : { ...G.m.s, vy: 0 }; M.cuadro({ ...O, b: G.b, s, y: s.y }); avisa('cuadro', G, M); return vigila(dt); }
