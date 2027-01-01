@@ -3,7 +3,7 @@
 {
 const toques = [
   4, 5.5, 8, 9.5, 12, 13.5,                           // entrada: «do do LA»: se salta en la primera y en la aguda
-  16, 17, 18, 20, 21, 22, 24, 25, 26, 28, 29, 30,     // estrofa: tres notas que suben, cuatro veces
+  16, 17, 18, 20, 21, 22, 24, 25.5, 28, 29.5,         // estrofa: tres notas que suben, otras tres, y luego la primera y la aguda
   32, 33.5, 34.5, 36, 37.5, 38.5, 40, 41.5, 42.5, 44, 45.5, 46.5, // larga, corta, corta
   48, 49.5, 52, 53.5, 56, 57, 58, 59, 60, 61, 62, 63, // subida: una escala entera, peldaño a peldaño
   /*nave1*/ [64, 65], [65.875, 66.125], [66.375, 66.625], [66.875, 67.125], [67.5, 67.875], [68.125, 68.75], [69.25, 69.5], [70.25, 70.625], [70.875, 71.125], [71.625, 72.375], [72.625, 72.875], [73.25, 73.5], [74.25, 74.75], [75.125, 75.375], [75.75, 76.125], [76.5, 76.875], [77.375, 77.875], [78.5, 78.875], [79.25, 79.625], [79.875, 80.375], [80.75, 81], [81.375, 81.625], [82.375, 82.875], [83.25, 83.5], [83.75, 84.125], [84.375, 85], [85.75, 86], [86.5, 87], [87.625, 88.375], [88.625, 89], [89.625, 89.875], [90.5, 91], [91.375, 91.75], [92.375, 92.75], [93.125, 93.625], [94, 94.375], [94.875, 95.25], /*fin*/
@@ -20,14 +20,14 @@ Niveles.registra({
     const pl = (b, h, b2, o = {}) => bloque(x(b) + 2.5, o.isla ? h - 1 : o.y ?? 0, x(b2) + (o.mas ?? .9) - x(b) - 2.5, o.isla ? 1 : h - (o.y ?? 0)), isla = (b, h, b2, o) => pl(b, h, b2, { isla: 1, ...o }), pin = (b, h = 0, n = 1) => pincho(x(b) + 2 - n / 2, h, n);
     // entrada
     N.texto(4.4, 3.9, 'Haz clic o pulsa espacio', { tactil: 'Toca la pantalla' }); for (const b of [4, 5.5, 8, 9.5, 12]) pin(b); pl(13.5, 1, 15, { mas: 0 });
-    // estrofa: escalera, islas, pinchos en alto y pinchos abajo
-    N.texto(15.3, 4.4, 'Mantén pulsado y seguirás saltando'); pl(16, 1, 17, { mas: 2.5 }); pl(17, 2, 18, { mas: 2.5 }); pl(18, 3, 20); moneda(x(19) + 2, 5.7);
-    isla(20, 3, 21); isla(21, 4, 22); isla(22, 4, 23, { mas: 0 }); pincho(x(20) + 1, 0, 11); pl(22.9, 2, 27.05, { mas: 0 }); pin(24, 2); pin(25, 2); pin(26, 2); pin(28); pin(29); pin(30);
+    // estrofa: una escalera, tres islas sin nada debajo (si te caes, sigues corriendo), dos pinchos sueltos y dos peldaños
+    N.texto(15.3, 4.4, 'Mantén pulsado y seguirás saltando'); pl(16, 1, 17, { mas: 2.5 }); pl(17, 2, 18, { mas: 2.5 }); pl(18, 3, 20, { mas: 1.6 }); moneda(x(19) + 2, 5.7);
+    isla(20, 3, 21, { mas: 1.6 }); isla(21, 4, 22, { mas: 1.6 }); pin(24); pin(25.5); pl(28, 1, 29.5, { mas: 2.5 }); pl(29.5, 2, 31.1, { mas: 0 });
     // estrofa 2: cada vez un suelo distinto
     pl(32, 1, 33.5, { mas: 2.5 }); pl(33.5, 2, 34.5, { mas: 2.5 }); pl(34.5, 3, 37.5); pin(36, 3); isla(37.5, 3, 38.5); isla(38.5, 2, 40); pincho(x(37.5) + 1, 0, 15);
     isla(40, 2, 41.5); isla(41.5, 3, 42.5); isla(42.5, 4, 44); pincho(x(41) + 1, 0, 11); pl(44, 3, 45.5); pl(45.5, 2, 46.5); pl(46.5, 1, 48, { mas: -2 });
     // subida
-    pin(48); pin(49.5); pin(52, 0, 2); pin(53.5); for (let i = 0; i < 7; i++) pl(56 + i, i + 1, 57 + i, { mas: 2.5 });
+    pin(48); pin(49.5); pincho(x(52) + 1.3, 0, 2, { s: .7 }); pin(53.5); for (let i = 0; i < 7; i++) pl(56 + i, i + 1, 57 + i, { mas: 2.5 });
     // la nave: sube a la nota aguda y baja hasta la siguiente frase. Columnas abajo donde se sube, colgando donde se baja
     N.forma(63.5, 'nave', [4, 14]); N.texto(65.5, 12.9, 'Mantén para subir, suelta para bajar');
     const col = (b, y, arriba, ancho = 2) => { const X = Math.round(x(b)) - ancho / 2, h = Math.round(y); if (arriba) { if (h + ancho < 14) bloque(X, h + ancho, ancho, 14 - h - ancho); pincho(X, h + ancho, 1, { r: 2, s: ancho }); } else { if (h - ancho > 4) bloque(X, 4, ancho, h - ancho - 4); pincho(X, h - ancho, 1, { s: ancho }); } };
