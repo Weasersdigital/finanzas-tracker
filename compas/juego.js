@@ -53,7 +53,7 @@ function avanza(b) {
   const { m, M } = G, s = m.s, O = { c1: hex(D.c1), c2: hex(D.c2), calma: D.aj.calma };
   while ((s.n + 1) * DT <= b && !s.muerto && !s.fin) {
     const t = (s.n + 1) * DT; let p; if (G.robot) p = G.auto(s.n * DT); else { let c = false; while (cola.length) { const [ms, q] = cola[0]; if (G.sonando ? Sonido.aTiempo(ms) > t : ms > G.msDe(t)) break; if (q === pulsado) { cola.shift(); continue; } if (c) break; pulsado = q; c = true; cola.shift(); } p = pulsado; if (p !== G.gp) { p ? G.graba.push([+(t - DT).toFixed(3), +t.toFixed(3)]) : G.graba.at(-1)[1] = +(t - DT).toFixed(3); G.gp = p; } }
-    G.yA = s.y; paso(m, p); G.yB = s.y; if (G.modo === 'prueba') { if (!G.traza.length) G.n0 = s.n; G.traza.push(s.y); } if (Math.abs(G.yB - G.yA) > 1) G.yA = G.yB; if (G.modo === 'practica' || !G.robot) { G.hist.push({ y: s.y, vy: s.vy, g: s.g, forma: s.forma, mini: s.mini, suelo: s.suelo, puls: s.puls, y0: s.y0, y1: s.y1, monedas: s.monedas }); if (G.hist.length > 400) G.hist.splice(0, 200); }
+    G.yA = s.y; paso(m, p); G.yB = s.y; if (G.modo === 'prueba') { if (!G.traza.length) G.n0 = s.n; G.traza.push(s.y); } if (Math.abs(G.yB - G.yA) > 1) G.yA = G.yB; if (G.modo === 'practica' || !G.robot) { G.hist.push({ y: s.y, vy: s.vy, g: s.g, forma: s.forma, mini: s.mini, suelo: s.suelo, puls: s.puls, y0: s.y0, y1: s.y1, gem: s.gem, rampa: s.rampa, monedas: s.monedas }); if (G.hist.length > 400) G.hist.splice(0, 200); }
     for (const e of s.ev) { M.suceso(e, t, s, O); suena(e, t); } s.ev.length = 0;
   }
   if (G.modo === 'practica' && !s.muerto) quizaPunto();
