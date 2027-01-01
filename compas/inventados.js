@@ -14,7 +14,7 @@ const X = {
     const yo = ++X.haciendo, antes = X.def; X.receta = r; X.def = null; X.avisa(); let d = null; try { const C = await Sonido.ficha(r.c); for (let i = 0; !d && i < 4 && X.haciendo === yo; i++) { d = await Generador.poco(r.s + i, C, { dureza: r.k, arte: r.a, id: r.id, otra: i ? undefined : r.o }, () => X.haciendo === yo); } } catch (e) { console.warn(e); }
     if (X.haciendo !== yo) return false; X.haciendo = 0; if (antes && antes.id !== r.id) Juego.olvida(antes.id); X.def = d; if (d && r.n === undefined) { D.inventado = { ...r, o: d.otra }; Juego.guarda(); } X.avisa(); return !!d;
   },
-  hoy: () => X.pon(recetaDe(dia())), otro: k => X.pon(azar(k ?? X.receta?.k ?? 1, X.receta)), otraVez: () => X.pon(D.inventado),
+  hoy: () => X.pon(recetaDe(dia())), otro: k => X.pon(azar(k ?? X.receta?.k ?? 1, X.receta)), otraVez: () => X.pon(X.receta || recetaDe(dia())), // si no ha salido (sin conexión, por ejemplo), se intenta el mismo
   // al completar uno: cuántos del día van, la racha más larga y si ya ha caído uno de los casi imposibles
   gana(G) { if (G.primera) D.generados = (D.generados || 0) + 1; const n = +(G.nv.id.match(/^hoy-(-?\d+)$/) || [])[1]; if (n === n) { if (G.primera) D.dias = (D.dias || 0) + 1; D.racha = Math.max(D.racha || 0, X.racha); } if (G.def.lados === 8) D.cumbre = 1; Juego.guarda(); },
   // días seguidos que se ha completado el nivel del día, hasta hoy o hasta ayer
