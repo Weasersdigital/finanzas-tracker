@@ -62,7 +62,7 @@ function suena([k, y, v], b) { if (G.demo) return; if (k === 'aro' || k === 'tra
 function murio() { const b = G.m.s.n * DT, f = lim(b / G.nv.fin, 0, 1); G.est = 'muerto'; G.t = 0; G.pc = f; Sonido.cae(); G.sonando = false; if (!G.robot) cuenta(f, false); avisa('muere', G, f); }
 function gano() { G.est = 'fin'; G.t = 0; if (!G.robot) cuenta(1, true); avisa('gana', G); }
 // guarda el intento. Las monedas solo cuentan si se llega al final sin práctica
-function cuenta(f, todo) { if (G.def.propio && G.modo === 'prueba') { if (todo) G.superado = true; return; } const r = marca(G.nv.id), pr = G.modo === 'practica', k = pr ? 'p' : 'n'; G.antes = r[k]; G.record = f > r[k] + .0005; if (G.record) r[k] = f; if (!pr) r.int++; if (!todo) { D.golpes = (D.golpes || 0) + 1; if (!pr && f >= .9) D.casi = 1; } r.toq += G.m.s.toques; G.toques += G.m.s.toques; G.monNuevas = []; if (todo && !pr && !G.desde) { G.m.s.monedas.forEach((v, i) => { if (v && !r.mon[i]) { r.mon[i] = 1; G.monNuevas.push(i); } }); G.primera = !r.hecho; r.hecho = true; } guarda(); }
+function cuenta(f, todo) { if (G.def.propio && G.modo === 'prueba') { if (todo) G.superado = true; return; } const r = marca(G.nv.id), pr = G.modo === 'practica', k = pr ? 'p' : 'n'; G.antes = r[k]; G.record = f > r[k] + .0005; if (G.record) r[k] = f; if (!pr) r.int++; if (!todo) { D.golpes = (D.golpes || 0) + 1; if (!pr && f >= .9) D.casi = 1; } r.toq += G.m.s.toques; G.toques += G.m.s.toques; G.monNuevas = []; if (todo && !pr && !G.desde) { G.m.s.monedas.forEach((v, i) => { if (v && !r.mon[i]) { r.mon[i] = 1; G.monNuevas.push(i); } }); G.primera = !r.hecho; if (G.primera) r.en = r.int; r.hecho = true; } guarda(); }
 
 // ---------- cada cuadro
 const FANT = { usados: [], monedas: [], toques: 0, muerto: 0, fin: 0 };
