@@ -27,6 +27,8 @@ function reparte(C, D, k, az) {
     const largo = t.z - t.b >= 15, u = az(), w = az(); // inv: se juega por el techo. gira: a mitad se da la vuelta la gravedad. gem: con gemelo. tunel: la segunda mitad, entre paredes
     t.inv = t.forma === 'cubo' && i > 0 && i < L.length - 1 && k > 0 && !t.suave && u < .4; t.gem = t.forma === 'nave' && k > 1 && largo && u < .34; t.gira = !t.gem && largo && k > 0 && (t.forma === 'nave' || t.forma === 'platillo') && w < .45; t.tunel = t.forma === 'nave' && !t.gem && !t.gira && largo && k > 0 && u > .55;
   });
+  // pag: a mitad de un tramo tranquilo de dedos, la pantalla da la vuelta; en otro más adelante, vuelve a su sitio
+  const V = L.filter((t, i) => i > 0 && i < L.length - 1 && t.z - t.b >= 15 && (t.forma === 'cubo' || t.forma === 'bola')); if (k > 0 && V.length > 1 && az() < .38) { const i = Math.floor(az() * (V.length - 1)); V[i].pag = 1; V[i + 1].pag = 0; }
   return L;
 }
 
@@ -38,7 +40,7 @@ function* inventa(semilla, C, o = {}) {
   const mel = C.melodia.map(n => [n[0], n[1]]), tonos = mel.map(n => n[1]), lo = Math.min(...tonos), hi = Math.max(...tonos), tono = b => { let m = lo; for (const n of mel) { if (n[0] > b + .01) break; m = n[1]; } return (m - lo) / (hi - lo || 1); };
   const notas = (a, z) => {
     let r = mel.filter(n => n[0] >= a - 1e-6 && n[0] < z); const calla = r.some((n, i) => i && n[0] - r[i - 1][0] > 2.1); if (r.length < (z - a) * .6 || calla) r = [...r, ...[...C.bombo, ...C.caja].filter(b => b >= a && b < z && !r.some(n => Math.abs(n[0] - b) < .3)).map(b => [b, 60])].sort((p, s) => p[0] - s[0]);
-    const u = []; for (const n of r) if (Math.abs(n[0] * 8 - Math.round(n[0] * 8)) < .02 && (!u.length || n[0] - u[u.length - 1] > .2)) u.push(n[0]); return u;
+    const u = []; for (const n of r) if (Math.abs(n[0] * 8 - Math.round(n[0] * 8)) < .02 && (!u.length || n[0] - u[u.length - 1] > .2) && !L.some(t => t.pag !== undefined && n[0] > t.b + 7.6 && n[0] < t.b + 9.3)) u.push(n[0]); return u;
   };
   // dado de cada frase de 4 tiempos: sale de sus notas, así que dos frases iguales se juegan igual
   const frase = b => Math.floor(b / 4 + 1e-6), claves = {}, clave = f => claves[f] ??= (() => { const r = mel.filter(n => n[0] >= f * 4 - 1e-6 && n[0] < f * 4 + 4 - 1e-6); let h = 2166136261; for (const n of r) h = mezcla(mezcla(h, Math.round((n[0] - f * 4) * 48)), n[1] - r[0][1] + 64); return h; })(), suerte = b => { const f = frase(b); return dado(mezcla(mezcla(mezcla(semilla, clave(f)), (otra[f] || 0) * 7919 + 1), Math.round((b - f * 4) * 480))); };
@@ -117,7 +119,7 @@ function* inventa(semilla, C, o = {}) {
 
     L.forEach((t, i) => {
       const ult = i === L.length - 1, ant = L[i - 1]; if (i) { const q = t.b - .5, banda = t.inv ? [0, INV] : BANDA[t.forma] || null; if (ant.gem) N.gemelo(q, 0); const g = N.estado(q - .05).g, quiere = t.inv ? -1 : 1; if (t.forma !== ant.forma || BANDA[t.forma]) N.forma(q, t.forma, banda); else if (t.inv || ant.inv) N.banda(q, banda); if (g !== quiere) N.grav(q, quiere); }
-      if (t.forma === 'cubo') cubo(t, ult, ant); else if (t.forma === 'bola' || t.forma === 'rayo') lados(t, ant); else if (t.forma === 'onda') onda(t); else if (t.gem) gemelos(t); else vuela(t);
+      if (t.forma === 'cubo') cubo(t, ult, ant); else if (t.forma === 'bola' || t.forma === 'rayo') lados(t, ant); else if (t.forma === 'onda') onda(t); else if (t.gem) gemelos(t); else vuela(t); if (t.pag !== undefined) N.voltea(t.b + 8, t.pag);
     });
   };
 
