@@ -4,6 +4,8 @@ const { nivel, crea, clona, paso, PASOS, DT, persona, semilla } = require('./com
 const min = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 console.log(`${nv.id} «${nv.nombre}»: ${nv.fin} tiempos a ${nv.bpm} bpm (${min(nv.fin * 60 / nv.bpm)}), ${nv.x(nv.fin).toFixed(0)} casillas, ${nv.o.length} objetos, ${nv.toques.length} toques, ${nv.nMonedas} monedas`);
 if (nv.fallo) { const f = nv.fallo; console.log(`FALLO  la partitura muere en el tiempo ${f.b.toFixed(3)} (casilla ${f.x.toFixed(2)}, altura ${f.y.toFixed(2)}, contra ${f.causa}). Cerca:`); for (const o of nv.o) if (Math.abs(o.x - f.x) < 3 && Math.abs(o.y - f.y) < 3 && o.t !== 'deco') console.log('   ', o.t, o.k || '', 'x', o.x, 'y', o.y, 'w', o.w, 'h', o.h); process.exit(1); }
+for (const t of nv.avisos) { mal++; console.log('MAL    ' + t); }
+{ const m = crea(nv), p = Niveles.boton(nv.toques); while (!m.s.fin && !m.s.muerto) { paso(m, p(m.s.n * DT)); m.s.ev.length = 0; } if (m.s.muerto) { mal++; console.log(`MAL    jugado del tirón, muere en el tiempo ${(m.s.n * DT).toFixed(3)} contra ${m.s.causa}: algo se ha colocado detrás de donde ya había pasado la partitura`); } }
 console.log('BIEN   la partitura llega al final' + (nv.ideal.monedas.some(Boolean) ? ' (y coge las monedas ' + nv.ideal.monedas.map((v, i) => v ? i + 1 : 0).filter(Boolean) + ')' : ''));
 // margen de cada toque: se adelanta o se retrasa solo ese y se mira si se sigue vivo dos toques después
 const T = nv.toques, estados = []; { const m = crea(nv), p = Niveles.boton(T); let i = 0; while (!m.s.fin && !m.s.muerto) { while (i < T.length && T[i][0] - .5 <= m.s.n * DT + 1e-9) estados[i++] = clona(m); paso(m, p(m.s.n * DT)); } }

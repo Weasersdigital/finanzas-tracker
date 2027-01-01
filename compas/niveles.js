@@ -15,11 +15,11 @@ const tramos = toques => (toques || []).map(q => Array.isArray(q) ? q : [q, q + 
 function boton(T) { let i = 0; return b => { while (i < T.length && T[i][1] <= b + 1e-9) i++; return i < T.length && T[i][0] <= b + 1e-9; }; }
 
 function compila(def) {
-  const nv = { def, id: def.id, nombre: def.nombre, lados: def.lados, cancion: def.cancion, bpm: def.bpm, fin: def.fin, vel: def.vel || [[0, 4]], o: [], ev: [], toques: tramos(def.toques), cam: [], textos: [], arte: def.arte || def.id };
+  const nv = { def, id: def.id, nombre: def.nombre, lados: def.lados, cancion: def.cancion, bpm: def.bpm, fin: def.fin, vel: def.vel || [[0, 4]], o: [], ev: [], toques: tramos(def.toques), cam: [], textos: [], avisos: [], arte: def.arte || def.id };
   prepara(nv); const m = crea(nv), pulsa = boton(nv.toques), ys = [.5], est = []; nv.ys = ys; nv.fallo = null;
   const juega = b => { const n = Math.min(Math.round(b * PASOS), Math.ceil(nv.fin * PASOS)); while (m.s.n < n && !m.s.muerto && !m.s.fin) { paso(m, pulsa(m.s.n * DT)); ys.push(m.s.y); for (const e of m.s.ev) est.push([m.s.n * DT, ...e]); m.s.ev.length = 0; } if (m.s.muerto && !nv.fallo) nv.fallo = { b: m.s.n * DT, x: nv.x(m.s.n * DT), y: m.s.y, causa: m.s.causa }; };
   const bandaEn = b => { let r = [0, 8]; for (const e of nv.ev) if (e.b <= b + 1e-9 && e.banda) r = e.banda; return r; }; let espeja = false; const pon = (t, x, y, w, h, o = {}) => { const q = { t, x, y, w, h, ...o, i: nv.o.length }; nv.o.push(q); mete(nv, q); if (espeja && t !== 'moneda') { const s = bandaEn(nv.b(x)), e = s[0] + s[1], z = { ...q, y: e - y, i: nv.o.length, gem: 1 }; q.par = z.i; z.par = q.i; if (t === 'pincho') { z.r = [2, 1, 0, 3][q.r]; z.hit = HIT(q.s, z.r); } else if (t === 'cuna') z.r = 3 - q.r; else if (t === 'tramp') z.r = q.r === 2 ? 0 : 2; else if (t === 'deco') { z.rot = 2 - (q.rot || 0); z.gira = -(q.gira || 0); } if (q.mv) z.mv = { ...q.mv, dy: -q.mv.dy }; for (const k of ['an', 'sal']) if (q[k]) z[k] = [q[k][0], q[k][1], q[k][2], -q[k][3]]; nv.o.push(z); mete(nv, z); } return q; };
-  const cambio = e => { let i = nv.ev.length; while (i > 0 && nv.ev[i - 1].b > e.b) i--; nv.ev.splice(i, 0, e); return e; };
+  const cambio = e => { if (e.b < m.s.n * DT - 1e-6) nv.avisos.push(`el cambio «${e.k}» del tiempo ${e.b} se ha puesto cuando la partitura ya iba por el ${(m.s.n * DT).toFixed(2)}: ponlo antes`); let i = nv.ev.length; while (i > 0 && nv.ev[i - 1].b > e.b) i--; nv.ev.splice(i, 0, e); return e; };
   const N = {
     nv, x: nv.x, v: nv.v, b: nv.b, y: b => { juega(b); return ys[Math.min(ys.length - 1, Math.round(b * PASOS))]; },
     estado: b => { juega(b); return m.s; }, // forma, gravedad, altura del suelo y del techo en ese momento
@@ -51,7 +51,7 @@ function compila(def) {
     camara: (b, q) => { nv.cam.push({ b, dur: 1, ...q }); },
     // pasillo de paredes en diagonal, paralelas al vuelo ideal de la onda entre dos tiempos. hueco: casillas libres por encima y por debajo del centro (número o función del tiempo)
     pasillo(b0, b1, o = {}) {
-      const { hueco = 1.6, suelo = true, techo = true } = o, s = N.estado(b0), y0 = o.y0 ?? s.y0, y1 = o.y1 ?? s.y1 ?? 10; juega(b1 + .5); const at = b => ys[Math.min(ys.length - 1, Math.round(b * PASOS))], V = [[b0, at(b0)]], H = typeof hueco === 'function' ? hueco : () => hueco; let d = null;
+      const { hueco = 1.6, suelo = true, techo = true } = o, s = N.estado(b0), y0 = o.y0 ?? s.y0, y1 = o.y1 ?? s.y1 ?? 10; juega(b1); const at = b => ys[Math.min(ys.length - 1, Math.round(b * PASOS))], V = [[b0, at(b0)]], H = typeof hueco === 'function' ? hueco : () => hueco; let d = null;
       for (let n = Math.round(b0 * PASOS) + 1; n <= Math.round(b1 * PASOS); n++) { const e = Math.sign(Math.round((ys[n] - ys[n - 1]) * 1e4)); if (d !== null && e !== d) V.push([(n - 1) * DT, ys[n - 1]]); d = e; } V.push([b1, at(b1)]);
       for (let i = 1; i < V.length; i++) { const [ba, ya] = V[i - 1], [bz, yz] = V[i], xa = nv.x(ba), xz = nv.x(bz); if (xz - xa < .02) continue;
         for (const k of [suelo ? 1 : 0, techo ? -1 : 0]) if (k) { const B = k > 0 ? y0 : y1; let p = (ya - k * H(ba) - B) * k, q = (yz - k * H(bz) - B) * k, x0 = xa, x1 = xz; if (p <= 0 && q <= 0) continue; if (p < 0) { x0 += (x1 - x0) * -p / (q - p); p = 0; } if (q < 0) { x1 -= (x1 - x0) * -q / (p - q); q = 0; } // alturas de la pared desde su lado, en los dos extremos
@@ -60,7 +60,7 @@ function compila(def) {
     },
     // pasillo que envuelve la trayectoria ideal entre dos tiempos. holgura: aire por encima y por debajo. paso: casillas por escalón
     tunel(b0, b1, o = {}) {
-      const { holgura = 1.5, paso: p = 1, cuanto = .5, suelo = true, techo = true, dentro = [] } = o, s = N.estado(b0), y0 = o.y0 ?? s.y0, y1 = o.y1 ?? s.y1 ?? 10, X0 = nv.x(b0), X1 = nv.x(b1); juega(b1 + .5); const A = [], R = radio(s);
+      const { holgura = 1.5, paso: p = 1, cuanto = .5, suelo = true, techo = true, dentro = [] } = o, s = N.estado(b0), y0 = o.y0 ?? s.y0, y1 = o.y1 ?? s.y1 ?? 10, X0 = nv.x(b0), X1 = nv.x(b1); juega(nv.b(X1 + .6)); const A = [], R = radio(s);
       for (let x = X0; x < X1 - 1e-6; x += p) { let lo = 1e9, hi = -1e9; for (let q = x - .6; q <= x + p + .6; q += .1) { const y = ys[lim(Math.round(nv.b(Math.max(0, q)) * PASOS), 0, ys.length - 1)]; lo = Math.min(lo, y); hi = Math.max(hi, y); } const h = typeof holgura === 'function' ? holgura(nv.b(x)) : holgura; A.push([x, Math.floor((lo - R - h - y0) / cuanto) * cuanto, Math.floor((y1 - hi - R - h) / cuanto) * cuanto]); }
       for (const [si, k] of [[suelo, 1], [techo, 2]]) if (si) for (let i = 0; i < A.length;) { let j = i; while (j < A.length && A[j][k] === A[i][k]) j++; const h = A[i][k], w = (j - i) * p; if (h > 0) N.bloque(A[i][0], k === 1 ? y0 : y1 - h, w, h, o.o); i = j; }
       return A;
