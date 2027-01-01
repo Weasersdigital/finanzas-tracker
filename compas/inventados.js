@@ -3,7 +3,7 @@
 (() => {
 const { D } = Juego, L = Niveles.lista, SEMANA = [4, 0, 1, 1, 2, 2, 3]; // de domingo a sábado: el lunes es fácil y el domingo, durísimo
 const dia = (t = new Date()) => Math.round((Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) - Date.UTC(2027, 0, 1)) / 864e5), semanaDe = n => ((n + 5) % 7 + 7) % 7; // el 1 de enero de 2027 es viernes
-const canciones = L.map(d => d.cancion), artes = L.map(d => d.arte || d.id), de = (T, i) => T[(i % T.length + T.length) % T.length];
+const canciones = L.map(d => d.cancion), artes = [...new Set([...L.map(d => d.arte || d.id), ...Object.keys(Niveles.arte).sort()])], de = (T, i) => T[(i % T.length + T.length) % T.length];
 // receta de un nivel: { s: semilla, k: dificultad, c: canción, a: aspecto, o: frases que hubo que rehacer }. Las de Dias (dias.js) ya están probadas con los robots
 function recetaDe(n) { const r = globalThis.Dias?.[n]; if (r && canciones.includes(r[2]) && artes.includes(r[3])) return { id: 'hoy-' + n, s: r[0], k: r[1], c: r[2], a: r[3], o: r[4] || {}, n }; const i = n * 5 + 2; return { id: 'hoy-' + n, s: 7001 + n * 13, k: SEMANA[semanaDe(n)], c: de(canciones, i), a: de(artes, i + 1 + (n % 5 + 5) % 5), n }; }
 const azar = (k, antes) => { const i = Math.floor(Math.random() * canciones.length), c = canciones.length > 1 && canciones[i] === antes?.c ? de(canciones, i + 1) : canciones[i], s = 1 + Math.floor(Math.random() * 999999); return { id: `g${s}-${k}`, s, k, c, a: artes[Math.floor(Math.random() * artes.length)] }; };
