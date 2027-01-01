@@ -138,9 +138,9 @@ vec3 losas(vec2 p, float h){ vec3 t = max(linea, cielo), c = mix(piso2, piso, sm
 
   // el propio nivel va acotado como un plano: medidas bajo las islas y ejes en las sierras
   adorna(N, nv) {
-    for (const o of [...nv.o]) { const mv = o.mv, [su, te] = N.tramo(nv.b(o.x)), a = o.y - o.h / 2, x0 = o.x - o.w / 2, x1 = o.x + o.w / 2;
-      if (o.t === 'bloque' && o.w >= 3 && o.h <= 1.2 && a > su + 1.4 && (te === null || a + o.h < te - .2)) { const q = { c: 'borde', a: .5, capa: -1, sal2: 1, mv }, y = a - .62; N.deco('linea', o.x, y, { w: o.w, h: .035, ...q }); for (const x of [x0, x1]) { N.deco('linea', x, a - .45, { w: .8, h: .03, rot: 1, ...q }); N.deco('linea', x, y, { w: .36, h: .06, rot: .5, ...q, a: .8 }); } }
-      if (o.t === 'sierra') for (const r of [0, 1]) N.deco('linea', o.x, o.y, { w: o.s * 2 + 1.1, h: .035, rot: r, c: 'borde', a: .45, capa: -1, mv }); }
+    for (const o of [...nv.o]) { const mov = { mv: o.mv, an: o.an, sal: o.sal }, [su, te] = N.tramo(nv.b(o.x)), a = o.y - o.h / 2, x0 = o.x - o.w / 2, x1 = o.x + o.w / 2;
+      if (o.t === 'bloque' && o.w >= 3 && o.h <= 1.2 && a > su + 1.4 && (te === null || a + o.h < te - .2)) { const q = { c: 'borde', a: .5, capa: -1, sal2: 1, ...mov }, y = a - .62; N.deco('linea', o.x, y, { w: o.w, h: .035, ...q }); for (const x of [x0, x1]) { N.deco('linea', x, a - .45, { w: .8, h: .03, rot: 1, ...q }); N.deco('linea', x, y, { w: .36, h: .06, rot: .5, ...q, a: .8 }); } }
+      if (o.t === 'sierra') for (const r of [0, 1]) N.deco('linea', o.x, o.y, { w: o.s * 2 + 1.1, h: .035, rot: r, c: 'borde', a: .45, capa: -1, ...mov }); }
   },
 
   detras(G) {

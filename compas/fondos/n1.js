@@ -15,7 +15,7 @@ Niveles.viste('n1', {
   adorna(N, nv) {
     const { x } = N, al = (() => { let s = 11; return () => (s = s * 16807 % 2147483647) / 2147483647; })(), suelo = X => N.tramo(nv.b(X))[0];
     // las islas son picos vueltos del revés
-    for (const o of nv.o.filter(o => o.t === 'bloque')) { const a = o.y - o.h / 2, c = o.y + o.h / 2; if (a > suelo(o.x) + .9 && o.h <= 1 && o.w >= 3) { N.deco('tri', o.x, a - o.w * .16, { w: o.w * .94, h: o.w * .32, rot: 2, c: 'bloque2', a: .96, capa: -1, sal2: 1 }); N.deco('tri', o.x + o.w * .12, a - o.w * .1, { w: o.w * .55, h: o.w * .2, rot: 2, c: 'bloque', a: .9, capa: -1, sal2: 1 }); } }
+    for (const o of nv.o.filter(o => o.t === 'bloque')) { const a = o.y - o.h / 2, c = o.y + o.h / 2; if (a > suelo(o.x) + .9 && o.h <= 1 && o.w >= 3) { N.deco('tri', o.x, a - o.w * .16, { w: o.w * .94, h: o.w * .32, rot: 2, c: 'bloque2', a: .96, capa: -1, sal2: 1, mv: o.mv, an: o.an, sal: o.sal }); N.deco('tri', o.x + o.w * .12, a - o.w * .1, { w: o.w * .55, h: o.w * .2, rot: 2, c: 'bloque', a: .9, capa: -1, sal2: 1, mv: o.mv, an: o.an, sal: o.sal }); } }
     // cristales que asoman entre los bloques y el suelo, y triángulos que laten detrás
     for (let X = 10; X < x(nv.fin); X += 5 + al() * 7) { const y = suelo(X), s = .5 + al() * 1.1; for (const [d, k] of [[0, 1], [.55 * s, .6], [-.5 * s, .7]]) N.deco('tri', X + d, y + s * k * .95, { w: s * k, h: s * k * 1.9, c: 'forma', a: .85, capa: -2, paral: .12, py: 0 }); }
     for (let b = 2; b < nv.fin; b += 4) { const g = b >= m.drop && b < m.calma || b >= m.drop2 && b < m.final; N.deco('poli', x(b) + al() * 5, 6.2 + al() * 3 + suelo(x(b)), { s: .5 + al() * (g ? 1.1 : .7), lados: 3, g: .07, c: 'luz', a: g ? .55 : .3, gira: (al() - .5) * .25, late: .25, capa: -2, paral: .25 }); }

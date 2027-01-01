@@ -90,7 +90,7 @@ Niveles.viste('n6', {
   adorna(N, nv) {
     const peligros = nv.o.filter(o => o.t === 'pincho' || o.t === 'sierra'), bloques = nv.o.filter(o => o.t === 'bloque' && !o.mv);
     // las islas llevan debajo media luna, si no hay nada que se clave en ella
-    for (const o of bloques) if (o.h <= 1 && o.w >= 3 && o.y - o.h / 2 > N.tramo(nv.b(o.x))[0] + .9) { const R = o.w * .36, y = o.y - o.h / 2; if (!peligros.some(z => abs(z.x - o.x) < R + z.s && z.y < y && z.y > y - R - z.s)) N.deco('media', o.x, y - R / 2, { w: R * 2, h: R, rot: 2, c: 'forma', a: .7, capa: -1, sal2: 1 }); }
+    for (const o of bloques) if (o.h <= 1 && o.w >= 3 && o.y - o.h / 2 > N.tramo(nv.b(o.x))[0] + .9) { const R = o.w * .36, y = o.y - o.h / 2; if (!peligros.some(z => abs(z.x - o.x) < R + z.s && z.y < y && z.y > y - R - z.s)) N.deco('media', o.x, y - R / 2, { w: R * 2, h: R, rot: 2, c: 'forma', a: .7, capa: -1, sal2: 1, an: o.an, sal: o.sal }); }
     // cada peligro va recortado sobre un margen del color del campo: su filo nunca toca otra forma del cartel. Si está delante de un bloque, el margen también
     for (const o of peligros) {
       const q = { c: 'cielo', sal2: 1, capa: bloques.some(z => abs(z.x - o.x) < z.w / 2 && abs(z.y - o.y) < z.h / 2) ? 0 : -1, mv: o.mv, an: o.an, sal: o.sal };

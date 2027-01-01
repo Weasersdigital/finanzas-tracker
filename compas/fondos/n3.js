@@ -76,7 +76,7 @@ Niveles.viste('n3', {
   anima,
   polvo: { n: 8 }, espejo: 0, vineta: .1, resp: .7, portada: 0,
   adorna(N, nv) { // las islas son cintas transportadoras: por debajo les asoma media rueda
-    for (const o of nv.o.filter(o => o.t === 'bloque')) { const a = o.y - o.h / 2, r = min(o.w * .36, 1.5); if (a > N.tramo(nv.b(o.x))[0] + 1.4 && o.h <= 1 && o.w >= 3) for (const [k, c] of [[1, 'bloque'], [.74, 'bloque2'], [.5, 'bloque'], [.26, 'bloque2']]) N.deco('media', o.x, a - r * k / 2, { w: r * k * 2, h: r * k, rot: 2, c, a: .6, capa: -1, sal2: 1 }); }
+    for (const o of nv.o.filter(o => o.t === 'bloque')) { const a = o.y - o.h / 2, r = min(o.w * .36, 1.5); if (a > N.tramo(nv.b(o.x))[0] + 1.4 && o.h <= 1 && o.w >= 3) for (const [k, c] of [[1, 'bloque'], [.74, 'bloque2'], [.5, 'bloque'], [.26, 'bloque2']]) N.deco('media', o.x, a - r * k / 2, { w: r * k * 2, h: r * k, rot: 2, c, a: .6, capa: -1, sal2: 1, mv: o.mv, an: o.an, sal: o.sal }); }
   },
   fondo: `
 #define junta clamp(engrana - 1., 0., 1.)
