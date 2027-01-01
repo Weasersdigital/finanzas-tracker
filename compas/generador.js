@@ -13,7 +13,7 @@ const DUREZA = [
   { lados: 6, vel: [5, 5, 6], ms: 62, hueco: 1.35, aire: 1.5, min: .5, pin: 3, cruel: .22, acaba: .28, formas: ['cubo', 'nave', 'bola', 'platillo', 'onda', 'rayo'] },
   { lados: 8, vel: [5, 6, 6], ms: 50, hueco: 1.15, aire: 1.35, min: .5, pin: 3, cruel: .3, acaba: .08, formas: ['cubo', 'nave', 'bola', 'platillo', 'onda', 'rayo'] }
 ];
-const BANDA = { nave: [0, 10], onda: [0, 10], platillo: [0, 9], bola: [0, 4], rayo: [0, 5] }, INV = 9, G2 = 17.6, VUELA = new Set(['nave', 'platillo', 'onda']);
+const BANDAS = { nave: [0, 10], onda: [0, 10], platillo: [0, 9], bola: [0, 4], rayo: [0, 5] }, INV = 9, G2 = 17.6, VUELA = new Set(['nave', 'platillo', 'onda']);
 const PAUSA = Symbol('pausa'), vuelo = (v, h) => (v + Math.sqrt(Math.max(0, v * v - 2 * G2 * h))) / G2; // tiempos que se tarda en caer h casillas más arriba de donde se salta
 
 // ---------- reparte la canción en tramos de 16 tiempos (o lo que dure la sección) y le da a cada uno forma, velocidad y alguna gracia
@@ -25,16 +25,30 @@ function reparte(C, D, k, az) {
     for (const f of F) { const q = az() * (f === 'cubo' ? t.suave ? 1.6 : t.golpe ? .7 : 1.3 : t.golpe ? 1.6 : .9) / (1 + (usadas[f] || 0) * .8); if (q > p) { p = q; mejor = f; } }
     t.forma = i === 0 || i === L.length - 1 && t.z - t.b < 12 ? 'cubo' : mejor; usadas[t.forma] = (usadas[t.forma] || 0) + 1; antes = t.forma; t.v = D.vel[t.suave || t.sube && i < 5 ? 0 : t.golpe ? 2 : 1]; if (t.forma === 'onda' && t.v > 5) t.v = 5;
     const largo = t.z - t.b >= 15, u = az(), w = az(); // inv: se juega por el techo. gira: a mitad se da la vuelta la gravedad. gem: con gemelo. tunel: la segunda mitad, entre paredes
-    t.inv = t.forma === 'cubo' && i > 0 && i < L.length - 1 && k > 0 && !t.suave && u < .4; t.gem = t.forma === 'nave' && k > 1 && largo && u < .34; t.gira = !t.gem && largo && k > 0 && (t.forma === 'nave' || t.forma === 'platillo') && w < .45; t.tunel = t.forma === 'nave' && !t.gem && !t.gira && largo && k > 0 && u > .55;
+    t.inv = !D.rejilla && t.forma === 'cubo' && i > 0 && i < L.length - 1 && k > 0 && !t.suave && u < .4; t.gem = !D.rejilla && t.forma === 'nave' && k > 1 && largo && u < .34; t.gira = !t.gem && largo && k > 0 && (t.forma === 'nave' || t.forma === 'platillo') && w < .45; t.tunel = t.forma === 'nave' && !t.gem && !t.gira && largo && k > 0 && u > .55;
   });
   // pag: a mitad de un tramo tranquilo de dedos, la pantalla da la vuelta; en otro más adelante, vuelve a su sitio
-  const V = L.filter((t, i) => i > 0 && i < L.length - 1 && t.z - t.b >= 15 && (t.forma === 'cubo' || t.forma === 'bola')); if (k > 0 && V.length > 1 && az() < .38) { const i = Math.floor(az() * (V.length - 1)); V[i].pag = 1; V[i + 1].pag = 0; }
+  const V = L.filter((t, i) => i > 0 && i < L.length - 1 && t.z - t.b >= 15 && (t.forma === 'cubo' || t.forma === 'bola')); if (!D.rejilla && k > 0 && V.length > 1 && az() < .38) { const i = Math.floor(az() * (V.length - 1)); V[i].pag = 1; V[i + 1].pag = 0; }
   return L;
+}
+
+// ---------- para empezar un nivel en el editor: solo con sus piezas y en su rejilla de media casilla. Las apunta en P con el formato de editor.js
+const medio = v => Math.round(v * 2) / 2;
+function cuadricula(N, P) {
+  const de = { ...N }, { x } = N, celdas = (a, y, z, t) => { const w = z - a, h = t - y; if (w < 1) { if (h < 1) return; for (let j = y; j < t; j++) P.push(['losa', a, Math.min(j, t - 1), 1]); return; } for (let i = a; i < z; i++) { const X = Math.min(i, z - 1); if (h < 1) P.push(['losa', X, y, 0]); else for (let j = y; j < t; j++) P.push(['bloque', X, Math.min(j, t - 1)]); } };
+  N.bloque = (X, Y, w, h) => { const a = medio(X), z = medio(X + w), y = medio(Y), t = medio(Y + h); if (z - a < .5 || t - y < .5 || z - a < 1 && t - y < 1) return; celdas(a, y, z, t); return de.bloque(a, y, z - a, t - y); };
+  N.pincho = (X, y, n = 1, { r = 0 } = {}) => { const a = medio(X); for (let i = 0; i < n; i++) P.push(['pincho', a + i, r === 2 ? y - 1 : y, r, 1]); return de.pincho(a, y, n, { r }); };
+  N.sierra = (X, Y, s) => { s = Y < 1 ? .5 : s < 1.5 ? 1 : 1.5; const a = medio(X), y = Math.max(s, medio(Y)); P.push(['sierra', a - s, y - s, s]); return de.sierra(a, y, s); };
+  N.aro = (X, Y, k) => { const a = medio(X), y = medio(Y); P.push(['aro', a - .5, y - .5, k]); return de.aro(a, y, k); };
+  N.tramp = (X, y, k, { r = 0 } = {}) => { const a = medio(X); P.push(['tramp', a, r === 2 ? y - 1 : y, k, r]); return de.tramp(a, y, k, { r }); };
+  N.forma = (b, v, banda) => { P.push(['forma', x(b), banda ? (banda[0] + banda[1]) / 2 : Math.max(1.5, medio(N.y(b))), v]); return de.forma(b, v, banda); }; N.grav = (b, v) => { P.push(['grav', x(b), Math.max(1.5, medio(N.y(b))), v]); return de.grav(b, v); };
+  N.nv.vel.forEach(([b, v], i) => { if (i || v !== 4) P.push(['vel', x(b), 2, v]); });
 }
 
 // Genera por pasos, para no parar el dibujo: cada «yield» es un buen momento para dejar respirar al navegador
 function* inventa(semilla, C, o = {}) {
-  const k = lim(o.dureza ?? 1, 0, 4), D = DUREZA[k], L = reparte(C, D, k, dado(semilla)), fin = C.tiempos, mg = D.ms * C.bpm / 60000, otra = { ...o.otra }, memo = new Map(); let cupo = 1e9; // otra: veces que se ha rehecho cada frase. memo: líneas de vuelo ya buscadas
+  if (o.fin && o.fin < C.tiempos) { const z = o.fin, corta = L => L.filter(n => (n[0] ?? n) < z); C = { ...C, tiempos: z, secciones: C.secciones.filter(s => s.b < z).map(s => ({ ...s, n: Math.min(s.n || 16, z - s.b) })), melodia: corta(C.melodia), bombo: corta(C.bombo), caja: corta(C.caja) }; } // solo el principio de la canción
+  const k = lim(o.dureza ?? 1, 0, 4), D = o.rejilla ? { ...DUREZA[k], rejilla: 1, formas: DUREZA[k].formas.filter(f => f !== 'onda') } : DUREZA[k], BANDA = o.rejilla ? { ...BANDAS, platillo: [0, 10], rayo: [0, 6] } : BANDAS, piezas = [], red = o.rejilla ? (v, d) => Math[d > 0 ? 'ceil' : 'floor'](v * 2 - d * 1e-6) / 2 : v => v, L = reparte(C, D, k, dado(semilla)), fin = C.tiempos, mg = D.ms * C.bpm / 60000, otra = { ...o.otra }, memo = new Map(); let cupo = 1e9; // otra: veces que se ha rehecho cada frase. memo: líneas de vuelo ya buscadas
   const vel = []; for (const t of L) if (!vel.length || vel[vel.length - 1][1] !== t.v) vel.push([vel.length ? t.b : 0, t.v]);
   // las notas que se pueden tocar: la melodía y, donde calla, los bombos y las cajas
   const mel = C.melodia.map(n => [n[0], n[1]]), tonos = mel.map(n => n[1]), lo = Math.min(...tonos), hi = Math.max(...tonos), tono = b => { let m = lo; for (const n of mel) { if (n[0] > b + .01) break; m = n[1]; } return (m - lo) / (hi - lo || 1); };
@@ -46,6 +60,7 @@ function* inventa(semilla, C, o = {}) {
   const frase = b => Math.floor(b / 4 + 1e-6), claves = {}, clave = f => claves[f] ??= (() => { const r = mel.filter(n => n[0] >= f * 4 - 1e-6 && n[0] < f * 4 + 4 - 1e-6); let h = 2166136261; for (const n of r) h = mezcla(mezcla(h, Math.round((n[0] - f * 4) * 48)), n[1] - r[0][1] + 64); return h; })(), suerte = b => { const f = frase(b); return dado(mezcla(mezcla(mezcla(semilla, clave(f)), (otra[f] || 0) * 7919 + 1), Math.round((b - f * 4) * 480))); };
 
   const hace = N => {
+    if (o.rejilla) { piezas.length = 0; cuadricula(N, piezas); }
     const nv = N.nv, { x } = N, T = nv.toques, toca = (a, z) => { T.push([a, z ?? a + .2]); };
     // un tramo que se ha rehecho ya unas cuantas veces y sigue siendo cruel va cediendo: de 0 a 1
     const cede = t => { let s = 0; for (let f = frase(t.b); f * 4 < t.z - .1; f++) s += otra[f] || 0; return lim((s - 3) / 6, 0, 1); };
@@ -82,8 +97,8 @@ function* inventa(semilla, C, o = {}) {
     const lados = (t, previo) => {
       const H = BANDA[t.forma][1], c = t.forma === 'bola' ? .5 : 0, E = notas(t.b + (VUELA.has(previo.forma) || previo.inv ? .9 : .25), t.z - 1.3), min = Math.max(D.min, c + .08), mt = mg * (1 + .6 * cede(t)), P = []; let lado = 1, ant = t.b - .5, mas = null; for (const b of E) { const az = suerte(b); if (b < ant + min || k < 3 && az() < .12 && b - ant < 1.2) continue; P.push([b, lado]); lado = -lado; ant = b; }
       P.forEach(([b, s], i) => {
-        const az = suerte(b + .01), sigue = P[i + 1]?.[0] ?? t.z - .6, xa = x(b + mt + (c ? .13 : 0)) + .56, n = 1 + (az() < .5) + (k > 2 && az() < .5), tope = x(sigue + c) - 1.3 - xa, cu = lim(Math.floor(tope), 1, n); toca(b); if (tope > .4) N.pincho(xa - .5, s > 0 ? 0 : H, cu, { r: s > 0 ? 0 : 2 });
-        const desde = mas ?? x(t.b) + 1.5, hasta = x(b - mt * 1.2 + c * .7) - .56; if (i && hasta - desde > .8 && az() < .8) { const q = Math.max(1, Math.min(2, Math.floor(hasta - desde))); N.pincho(hasta - q + .5, s > 0 ? H : 0, q, { r: s > 0 ? 2 : 0 }); } mas = xa + cu;
+        const az = suerte(b + .01), sigue = P[i + 1]?.[0] ?? t.z - .6, xa = red(x(b + mt + (c ? .13 : 0)) + .06, 1) + .5, n = 1 + (az() < .5) + (k > 2 && az() < .5), tope = x(sigue + c) - 1.3 - xa, cu = lim(Math.floor(tope), 1, n); toca(b); if (tope > .4) N.pincho(xa - .5, s > 0 ? 0 : H, cu, { r: s > 0 ? 0 : 2 });
+        const desde = mas ?? x(t.b) + 1.5, hasta = red(x(b - mt * 1.2 + c * .7) - .06, -1) - .5; if (i && hasta - desde > .8 && az() < .8) { const q = Math.max(1, Math.min(2, Math.floor(hasta - desde))); N.pincho(hasta - q + .5, s > 0 ? H : 0, q, { r: s > 0 ? 2 : 0 }); } mas = xa + cu;
         const a = b + c, r = sigue - a; if (r > .6 && t.forma === 'bola' && az() < .3) N.sierra(x(a + r / 2), H / 2, .9); // una sierra en medio mientras se rueda
       });
     };
@@ -142,7 +157,7 @@ function* inventa(semilla, C, o = {}) {
     const mal = yield* examen(nv), peso = mal.reduce((s, q) => s + q[1], 0); if (!mejor || peso < mejor.peso) mejor = { peso, peor: Math.max(0, ...mal.map(q => q[1])), otra: { ...otra } }; if (!mal.length || ++examenes > 12) break; for (const [f] of mal) rehaz(f);
   }
   if (!mejor || mejor.peso >= 9 || !o.vale && mejor.peor > Math.max(.4, D.cruel * 1.5)) return null; // no ha habido manera: mejor otra semilla
-  for (const f in otra) delete otra[f]; Object.assign(otra, mejor.otra); def.tramos = L; def.vueltas = vueltas; def.peso = mejor.peso; def.otra = { ...otra }; return def;
+  for (const f in otra) delete otra[f]; Object.assign(otra, mejor.otra); def.tramos = L; def.vueltas = vueltas; def.peso = mejor.peso; def.otra = { ...otra }; if (o.rejilla) { yield; const nv = yield* compila(), ya = new Set(); def.piezas = piezas.filter(q => !ya.has(q + '') && ya.add(q + '')); def.partitura = nv.toques; } return def;
 }
 const FIGURAS = ['Arista', 'Ápice', 'Mediana', 'Secante', 'Cuerda', 'Lúnula', 'Espiral', 'Rombo', 'Prisma', 'Toro', 'Hélice', 'Cono', 'Elipse', 'Parábola', 'Hipérbola', 'Cicloide', 'Cardioide', 'Astroide', 'Lemniscata', 'Catenaria', 'Evoluta', 'Trébol', 'Nefroide', 'Trapecio', 'Tetraedro', 'Icosaedro', 'Radián', 'Cateto', 'Apotema', 'Sagita'], nombre = s => `${FIGURAS[mezcla(s, 77) % FIGURAS.length]} ${mezcla(s, 5) % 900 + 100}`;
 const nivel = (s, C, o) => { const g = inventa(s, C, o); for (;;) { const r = g.next(); if (r.done) return r.value; } };
