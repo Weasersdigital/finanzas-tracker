@@ -14,7 +14,7 @@ const DUREZA = [
   { lados: 8, vel: [5, 6, 6], ms: 50, hueco: 1.15, aire: 1.35, min: .5, pin: 3, cruel: .3, formas: ['cubo', 'nave', 'bola', 'platillo', 'onda', 'rayo'] }
 ];
 const BANDA = { nave: [0, 10], onda: [0, 10], platillo: [0, 9], bola: [0, 4], rayo: [0, 5] }, INV = 9, G2 = 17.6, VUELA = new Set(['nave', 'platillo', 'onda']);
-const vuelo = (v, h) => (v + Math.sqrt(Math.max(0, v * v - 2 * G2 * h))) / G2; // tiempos que se tarda en caer h casillas más arriba de donde se salta
+const PAUSA = Symbol('pausa'), vuelo = (v, h) => (v + Math.sqrt(Math.max(0, v * v - 2 * G2 * h))) / G2; // tiempos que se tarda en caer h casillas más arriba de donde se salta
 
 // ---------- reparte la canción en tramos de 16 tiempos (o lo que dure la sección) y le da a cada uno forma, velocidad y alguna gracia
 function reparte(C, D, k, az) {
@@ -32,7 +32,7 @@ function reparte(C, D, k, az) {
 
 // Genera por pasos, para no parar el dibujo: cada «yield» es un buen momento para dejar respirar al navegador
 function* inventa(semilla, C, o = {}) {
-  const k = lim(o.dureza ?? 1, 0, 4), D = DUREZA[k], L = reparte(C, D, k, dado(semilla)), fin = C.tiempos, mg = D.ms * C.bpm / 60000, otra = {}, memo = new Map(); // otra: veces que se ha rehecho cada frase
+  const k = lim(o.dureza ?? 1, 0, 4), D = DUREZA[k], L = reparte(C, D, k, dado(semilla)), fin = C.tiempos, mg = D.ms * C.bpm / 60000, otra = { ...o.otra }, memo = new Map(); let cupo = 1e9; // otra: veces que se ha rehecho cada frase. memo: líneas de vuelo ya buscadas
   const vel = []; for (const t of L) if (!vel.length || vel[vel.length - 1][1] !== t.v) vel.push([vel.length ? t.b : 0, t.v]);
   // las notas que se pueden tocar: la melodía y, donde calla, los bombos y las cajas
   const mel = C.melodia.map(n => [n[0], n[1]]), tonos = mel.map(n => n[1]), lo = Math.min(...tonos), hi = Math.max(...tonos), tono = b => { let m = lo; for (const n of mel) { if (n[0] > b + .01) break; m = n[1]; } return (m - lo) / (hi - lo || 1); };
@@ -86,7 +86,7 @@ function* inventa(semilla, C, o = {}) {
 
     // ---- vuelo: se dibuja una línea y se buscan los toques que mejor la siguen
     const sigueLinea = (t, a, z, meta, seña, puede) => {
-      const e = N.estado(a), ll = [t.b, a, e.y.toFixed(3), e.vy.toFixed(2), e.g, e.puls, seña].join(), ya = memo.get(ll); if (ya) { for (const q of ya) toca(q[0], q[1]); return; }
+      const e = N.estado(a), ll = [t.b, a, e.y.toFixed(3), e.vy.toFixed(2), e.g, e.puls, seña].join(), ya = memo.get(ll); if (ya) { for (const q of ya) toca(q[0], q[1]); return; } if (!cupo--) throw PAUSA;
       const cada = PASOS / 8, libre = { ...nv, col: [], o: [] }; let F = [{ m: { nv: libre, s: { ...e, usados: [], monedas: [], ev: [], sobre: -1, puls: false, pend: 0 } }, c: 0, p: false, d: 9, de: null }];
       for (let n = Math.round(a * PASOS); n < Math.round(z * PASOS); n += cada) { const S = new Map(), b = n * DT; for (const f of F) for (const p of [false, true]) { if (puede ? p && (f.p || !puede(b)) : p !== f.p && f.d < 2) continue; const q = clona(f.m); let c = f.c + (p !== f.p ? .04 : 0); for (let i = 0; i < cada; i++) { paso(q, p); c += (q.s.y - meta(q.s.n * DT)) ** 2 * DT; } q.s.ev.length = 0; const h = [Math.round(q.s.y * 6), Math.round(q.s.vy * 2), p].join(), w = S.get(h); if (!w || w.c > c) S.set(h, { m: q, c, p, d: p === f.p ? f.d + 1 : 1, de: f, b }); } F = [...S.values()].sort((p, q) => p.c - q.c).slice(0, 80); }
       const R = []; for (let f = F[0]; f && f.de; f = f.de) if (f.p) { if (!puede && R.length && Math.abs(R[R.length - 1][0] - f.b - .125) < 1e-6) R[R.length - 1][0] = f.b; else R.push([f.b, f.b + .125]); } memo.set(ll, R.reverse()); for (const q of R) toca(q[0], q[1]);
@@ -123,21 +123,24 @@ function* inventa(semilla, C, o = {}) {
 
   const def = { id: o.id || 'g' + semilla, nombre: o.nombre || nombre(semilla), lados: D.lados, cancion: C.id, bpm: C.bpm, fin, vel, toques: [], arte: o.arte || C.id.replace('c', 'n'), demo: 0, generado: 1, hace };
   // ---------- examen: lo juega la partitura y, tramo a tramo, gente con 25 ms de error. Devuelve las frases que hay que rehacer
-  function examen(nv) {
+  function* examen(nv) {
     const m = crea(nv), p = Niveles.boton(nv.toques), F = []; while (!m.s.muerto && !m.s.fin) { const b = m.s.n * DT; if (F.length < L.length && b >= L[F.length].b - 1.5 - 1e-9) F.push(clona(m)); paso(m, p(b)); m.s.ev.length = 0; } if (m.s.muerto) return [[frase(m.s.n * DT), 9]];
-    const N = 14, llega = {}, cae = {}; L.forEach((t, i) => { for (let j = 0; j < N; j++) { const q = Gente.juega(nv, 25, { m: clona(F[i]), hasta: Math.min(t.z + .5, fin) * PASOS, az: dado(j * 131 + i) }), f = frase(q.s.n * DT); for (let g = frase(t.b); g <= Math.min(f, frase(t.z - .1)); g++) llega[g] = (llega[g] || 0) + 1; if (q.s.muerto) cae[f] = (cae[f] || 0) + 1; } });
+    const N = 14, llega = {}, cae = {}; for (const [i, t] of L.entries()) { for (let j = 0; j < N; j++) { const q = Gente.juega(nv, 25, { m: clona(F[i]), hasta: Math.min(t.z + .5, fin) * PASOS, az: dado(j * 131 + i) }), f = frase(q.s.n * DT); for (let g = frase(t.b); g <= Math.min(f, frase(t.z - .1)); g++) llega[g] = (llega[g] || 0) + 1; if (q.s.muerto) cae[f] = (cae[f] || 0) + 1; } yield; }
     return Object.entries(cae).map(([f, n]) => [+f, n / Math.max(4, llega[f] || N)]).filter(q => q[1] > D.cruel);
   }
+  // buscar las líneas de vuelo es lo que más tarda: cuando se va a ratos, se hace una por pasada y se vuelve a empezar con ella ya hecha
+  function* compila() { for (;;) { cupo = o.aratos ? 1 : 1e9; try { return Niveles.compila({ ...def, sinAdorno: true }); } catch (e) { if (e !== PAUSA) throw e; yield; } } }
+  if (o.otra) { const nv = yield* compila(), m = crea(nv), p = Niveles.boton(nv.toques); while (!m.s.muerto && !m.s.fin) { paso(m, p(m.s.n * DT)); m.s.ev.length = 0; } if (!nv.fallo && m.s.fin) { def.tramos = L; return def; } } // ya venía examinado
   const rehaz = f => { otra[f] = (otra[f] || 0) + 1; }; let mejor = null, vueltas = 0, fallos = 0, examenes = 0;
   for (; vueltas < 60; vueltas++) {
-    const nv = Niveles.compila({ ...def, sinAdorno: true }); yield; if (nv.fallo) { const f = frase(nv.fallo.b); rehaz(fallos++ % 3 === 2 ? Math.max(0, f - 1) : f); continue; }
-    const mal = examen(nv); yield; const peso = mal.reduce((s, q) => s + q[1], 0); if (!mejor || peso < mejor.peso) mejor = { peso, otra: { ...otra } }; if (!mal.length || ++examenes > 12) break; for (const [f] of mal) rehaz(f);
+    const nv = yield* compila(); yield; if (nv.fallo) { const f = frase(nv.fallo.b); rehaz(fallos++ % 3 === 2 ? Math.max(0, f - 1) : f); continue; }
+    const mal = yield* examen(nv), peso = mal.reduce((s, q) => s + q[1], 0); if (!mejor || peso < mejor.peso) mejor = { peso, otra: { ...otra } }; if (!mal.length || ++examenes > 12) break; for (const [f] of mal) rehaz(f);
   }
-  if (!mejor || mejor.peso >= 9) return null; for (const f in otra) delete otra[f]; Object.assign(otra, mejor.otra); def.tramos = L; def.vueltas = vueltas; def.peso = mejor.peso; return def;
+  if (!mejor || mejor.peso >= 9) return null; for (const f in otra) delete otra[f]; Object.assign(otra, mejor.otra); def.tramos = L; def.vueltas = vueltas; def.peso = mejor.peso; def.otra = { ...otra }; return def;
 }
 const FIGURAS = ['Arista', 'Ápice', 'Mediana', 'Secante', 'Cuerda', 'Lúnula', 'Espiral', 'Rombo', 'Prisma', 'Toro', 'Hélice', 'Cono', 'Elipse', 'Parábola', 'Hipérbola', 'Cicloide', 'Cardioide', 'Astroide', 'Lemniscata', 'Catenaria', 'Evoluta', 'Trébol', 'Nefroide', 'Trapecio', 'Tetraedro', 'Icosaedro', 'Radián', 'Cateto', 'Apotema', 'Sagita'], nombre = s => `${FIGURAS[mezcla(s, 77) % FIGURAS.length]} ${mezcla(s, 5) % 900 + 100}`;
 const nivel = (s, C, o) => { const g = inventa(s, C, o); for (;;) { const r = g.next(); if (r.done) return r.value; } };
 // igual, pero a ratos: deja que se dibuje entre paso y paso. sigue() dice si todavía hace falta
-async function poco(s, C, o, sigue = () => true) { const g = inventa(s, C, o); for (;;) { const r = g.next(); if (r.done) return r.value; await new Promise(q => setTimeout(q, 8)); if (!sigue()) return null; } }
+async function poco(s, C, o, sigue = () => true) { const g = inventa(s, C, { ...o, aratos: 1 }); for (;;) { const r = g.next(); if (r.done) return r.value; await new Promise(q => setTimeout(q, 8)); if (!sigue()) return null; } }
 globalThis.Generador = { nivel, poco, nombre, DUREZA };
 })();
