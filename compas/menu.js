@@ -1,6 +1,6 @@
 // Las pantallas: inicio, niveles, taller, ajustes, pausa y final. La partida vive en juego.js.
 (() => {
-const $ = id => document.getElementById(id), { D, oye } = Juego, { hex } = Pintor, L = Niveles.lista, ver = (id, si = true) => { $(id).hidden = !si; }, pc = f => Math.floor(f * 100 + 1e-6);
+const $ = id => document.getElementById(id), { D, oye } = Juego, { hex } = Pintor, L = Niveles.lista, ver = (id, si = true) => { $(id).hidden = !si; }, pc = f => Math.max(0, Math.floor(f * 100 + 1e-6));
 const DIF = { 3: 'Fácil', 4: 'Normal', 5: 'Difícil', 6: 'Muy difícil', 8: 'Durísimo' }, dura = d => { const s = Math.round(d.fin * 60 / d.bpm); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 if (!Juego.P) { ver('inicio', false); $('aviso').hidden = false; $('aviso').textContent = 'Este navegador no puede dibujar el juego porque le falta WebGL 2. Prueba con una versión reciente de Chrome, Edge, Firefox o Safari.'; return; }
 // ---------- figura de n lados para botones y medallas: el recorrido empieza arriba y gira a la derecha
