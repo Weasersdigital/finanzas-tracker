@@ -1,0 +1,11 @@
+// Cada día del calendario da un nivel que se puede acabar, y sale de su receta sin tener que volver a examinarlo: node pruebas/calendario.js [desde] [hasta]
+// DIAS=archivo.js comprueba otro calendario. Con PARTE=0 o PARTE=1 mira solo los días pares o los impares.
+const fs = require('fs'), path = require('path'), D = path.join(__dirname, '..'); require('./comun.js'); if (!globalThis.Generador) require(D + '/generador.js'); require(path.resolve(process.env.DIAS || D + '/dias.js'));
+const SEMANA = eval(fs.readFileSync(D + '/inventados.js', 'utf8').match(/SEMANA = (\[[^\]]*\])/)[1]), [,, a = 0, z = 1e9] = process.argv, todos = Object.keys(Dias).map(Number).sort((p, q) => p - q), N = todos.filter(n => n >= +a && n <= +z && (process.env.PARTE === undefined || n % 2 === +process.env.PARTE)), C = {}, ficha = id => C[id] ||= JSON.parse(fs.readFileSync(`${D}/musica/${id}.json`)); let mal = 0, peor = 0, suma = 0; const usa = { c: {}, a: {} };
+const falla = (n, t) => { mal++; console.log(`MAL    día ${n}: ${t}`); }; for (let n = todos[0]; n <= todos[todos.length - 1]; n++) if (!(n in Dias)) falla(n, 'falta en el calendario');
+for (const n of N) {
+  const r = Dias[n]; if (!r) { falla(n, 'no tiene nivel'); continue; } const [s, k, c, arte, otra] = r, dia = ((n + 5) % 7 + 7) % 7; if (k !== SEMANA[dia]) falla(n, `dificultad ${k} en vez de ${SEMANA[dia]}`); if (!fs.existsSync(`${D}/fondos/${arte}.js`)) falla(n, 'no existe el aspecto ' + arte); usa.c[c] = (usa.c[c] || 0) + 1; usa.a[arte] = (usa.a[arte] || 0) + 1;
+  const t0 = process.hrtime.bigint(), d = Generador.nivel(s, ficha(c), { dureza: k, arte, id: 'hoy-' + n, otra: otra || {} }), ms = Number(process.hrtime.bigint() - t0) / 1e6; peor = Math.max(peor, ms); suma += ms; if (!d) { falla(n, 'no sale ningún nivel'); continue; }
+  if (JSON.stringify(d.otra || {}) !== JSON.stringify(otra || {})) falla(n, 'la receta ya no vale y el juego lo volvería a inventar'); const nv = Niveles.compila({ ...d, sinAdorno: true }); if (nv.fallo) falla(n, `la partitura muere en ${nv.fallo.b}`);
+}
+console.log(`${mal ? 'MAL   ' : 'BIEN  '} ${N.length} días (${todos[0]} a ${todos[todos.length - 1]}); se montan en ${(suma / N.length).toFixed(0)} ms de media, ${peor.toFixed(0)} el peor; canciones ${JSON.stringify(usa.c)}, aspectos ${JSON.stringify(usa.a)}`); process.exit(mal ? 1 : 0);

@@ -132,7 +132,7 @@ function* inventa(semilla, C, o = {}) {
   }
   // buscar las líneas de vuelo es lo que más tarda: cuando se va a ratos, se hace una por pasada y se vuelve a empezar con ella ya hecha
   function* compila() { for (;;) { cupo = o.aratos ? 1 : 1e9; try { return Niveles.compila({ ...def, sinAdorno: true }); } catch (e) { if (e !== PAUSA) throw e; yield; } } }
-  if (o.otra) { const nv = yield* compila(), m = crea(nv), p = Niveles.boton(nv.toques); while (!m.s.muerto && !m.s.fin) { paso(m, p(m.s.n * DT)); m.s.ev.length = 0; } if (!nv.fallo && m.s.fin) { def.tramos = L; return def; } } // ya venía examinado
+  if (o.otra) { const nv = yield* compila(), m = crea(nv), p = Niveles.boton(nv.toques); while (!m.s.muerto && !m.s.fin) { paso(m, p(m.s.n * DT)); m.s.ev.length = 0; } if (!nv.fallo && m.s.fin) { def.tramos = L; def.otra = { ...otra }; return def; } } // ya venía examinado
   const rehaz = f => { otra[f] = (otra[f] || 0) + 1; }; let mejor = null, vueltas = 0, fallos = 0, examenes = 0;
   for (; vueltas < 60; vueltas++) {
     const nv = yield* compila(); yield; if (nv.fallo) { const f = frase(nv.fallo.b); rehaz(fallos++ % 3 === 2 ? Math.max(0, f - 1) : f); continue; }
