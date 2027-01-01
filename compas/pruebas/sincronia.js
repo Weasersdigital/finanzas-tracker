@@ -1,0 +1,17 @@
+// ¿Suena cada golpe donde el juego cree? Decodifica las canciones en el navegador, como hace el juego, y compara con sus fichas: node pruebas/sincronia.js [c1 c2 ...]
+// Por cada bombo, caja y nota de la melodía busca cerca el ataque más fuerte de su banda de frecuencias y mide cuánto se separa.
+const { abre, fs, D } = require('./pagina.js'), ids = process.argv[2] ? process.argv.slice(2) : fs.readdirSync(D + '/musica').filter(f => /^c\d\.mp3$/.test(f)).map(f => f.slice(0, 2)).sort();
+(async () => {
+  const { g, cierra } = await abre({ w: 320, h: 200 }); let mal = 0; await g.evaluate(() => { Juego.para?.(); });
+  for (const id of ids) for (const sr of [48000, 44100]) {
+    const r = await g.evaluate(async ([id, sr]) => {
+      const C = await (await fetch(`musica/${id}.json`)).json(), ab = await (await fetch(`musica/${id}.mp3`)).arrayBuffer(), buf = await new OfflineAudioContext(2, 8, sr).decodeAudioData(ab), x = buf.getChannelData(0); let m = 0, k = 0; for (let i = 0; i < sr * .25; i++) if (Math.abs(x[i]) > m) { m = Math.abs(x[i]); k = i; } const cero = m > .2 ? k / sr + .25 : null, seg = 60 / C.bpm;
+      const banda = async (tipo, f) => { const o = new OfflineAudioContext(1, buf.length, sr), s = o.createBufferSource(), a = o.createBiquadFilter(), b = o.createBiquadFilter(); s.buffer = buf; for (const q of [a, b]) { q.type = tipo; q.frequency.value = f; } s.connect(a); a.connect(b); b.connect(o.destination); s.start(); return (await o.startRendering()).getChannelData(0); };
+      const mide = (y, T, ms) => { const p = Math.round(sr * .001), cel = p / sr * 1000, N = Math.floor(y.length / p), E = new Float32Array(N); let e = 0; const c = Math.exp(-1 / ms); for (let i = 0; i < N; i++) { let q = 0; for (let j = i * p; j < (i + 1) * p; j++) q = Math.max(q, Math.abs(y[j])); e = q > e ? q : e * c; E[i] = e; } const R = []; for (const b of T) { const t = (cero + b * seg) * 1000; let mej = 0, don = null; for (let d = -45; d <= 45; d++) { const i = Math.round((t + d) / cel), v = (E[i + 2] || 0) - (E[i - 2] || 0); if (v > mej) { mej = v; don = d; } } if (don !== null && mej > .01) R.push(don); } R.sort((a, b) => a - b); const A = R.map(Math.abs).sort((a, b) => a - b); return { n: R.length, de: T.length, mediana: R[R.length >> 1], p90: A[Math.floor(A.length * .9)], cerca: R.length ? A.filter(v => v <= 12).length / R.length : 0 }; };
+      const gr = await banda('lowpass', 150), ag = await banda('highpass', 2500), t = l => l.map(q => Array.isArray(q) ? q[0] : q); let pico = 0; for (let i = Math.round((cero || 0) * sr); i < x.length; i++) pico = Math.max(pico, Math.abs(x[i])); return { cero, marca: m, dura: buf.duration, esperada: C.inicio + (C.tiempos + C.cola) * seg, pico, bombo: mide(gr, t(C.bombo), 25), caja: mide(ag, t(C.caja), 12), bombo2: mide(ag, t(C.bombo), 12) };
+    }, [id, sr]);
+    const t = q => `mediana ${q.mediana > 0 ? '+' : ''}${q.mediana} ms, ${Math.round(q.cerca * 100)} % a menos de 12 ms (${q.n} de ${q.de})`, bien = r.cero !== null && Math.abs(r.cero - .35) < .06 && Math.abs(r.bombo2.mediana) <= 6 && Math.abs(r.caja.mediana) <= 6; if (!bien) mal++;
+    console.log(`${bien ? 'BIEN  ' : 'MAL   '} ${id} a ${sr} Hz: marca ${r.marca.toFixed(2)}, el 0 cae en ${r.cero?.toFixed(4)} s; dura ${r.dura.toFixed(2)} s (ficha ${r.esperada.toFixed(2)}); pico ${r.pico.toFixed(2)}\n         bombo (grave): ${t(r.bombo)}\n         bombo (golpe): ${t(r.bombo2)}\n         caja: ${t(r.caja)}`);
+  }
+  await cierra(); process.exit(mal ? 1 : 0);
+})();
