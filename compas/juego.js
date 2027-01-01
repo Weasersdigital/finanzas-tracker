@@ -2,7 +2,7 @@
 (() => {
 const { crea, clona, coloca, paso, DT, PASOS } = Nucleo, { hex } = Pintor, lim = Nucleo.lim, $ = id => document.getElementById(id);
 // ---------- lo que se guarda en este navegador
-const VACIO = { v: 1, niveles: {}, aj: { musica: .9, efectos: .7, ajuste: 0, calma: false, calidad: 'auto', porciento: true, autopuntos: true, fps: false }, cara: 'vertice', c1: '#ffd53d', c2: '#ff3f6e', ultimo: 'n1', creados: [], vistos: {} };
+const VACIO = { v: 1, niveles: {}, aj: { musica: .9, efectos: .7, ajuste: 0, calma: false, calidad: 'auto', porciento: true, autopuntos: true, fps: false }, cara: 'vertice', estela: 'cinta', choque: 'trozos', c1: '#ffd53d', c2: '#ff3f6e', ultimo: 'n1', creados: [], vistos: {} };
 let D = structuredClone(VACIO); try { const g = JSON.parse(localStorage.getItem('compas') || 'null'); if (g && typeof g === 'object') D = { ...D, ...g, aj: { ...D.aj, ...g.aj }, niveles: g.niveles || {}, creados: Array.isArray(g.creados) ? g.creados : [] }; } catch {}
 const guarda = () => { try { localStorage.setItem('compas', JSON.stringify(D)); } catch {} }, marca = id => D.niveles[id] ||= { n: 0, p: 0, mon: [0, 0, 0], int: 0, toq: 0, hecho: false };
 if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches && !D.vistos.calma) { D.aj.calma = true; D.vistos.calma = 1; }
@@ -50,7 +50,7 @@ function quizaPunto() { const s = G.m.s, b = s.n * DT, u = G.puntos.at(-1); if (
 
 // ---------- un paso del juego
 function avanza(b) {
-  const { m, M } = G, s = m.s, O = { c1: hex(D.c1), c2: hex(D.c2), calma: D.aj.calma };
+  const { m, M } = G, s = m.s, O = { c1: hex(D.c1), c2: hex(D.c2), choque: D.choque, calma: D.aj.calma };
   while ((s.n + 1) * DT <= b && !s.muerto && !s.fin) {
     const t = (s.n + 1) * DT; let p; if (G.robot) p = G.auto(s.n * DT); else { let c = false; while (cola.length) { const [ms, q] = cola[0]; if (G.sonando ? Sonido.aTiempo(ms) > t : ms > G.msDe(t)) break; if (q === pulsado) { cola.shift(); continue; } if (c) break; pulsado = q; c = true; cola.shift(); } p = pulsado; if (p !== G.gp) { p ? G.graba.push([+(t - DT).toFixed(3), +t.toFixed(3)]) : G.graba.at(-1)[1] = +(t - DT).toFixed(3); G.gp = p; } }
     G.yA = s.y; paso(m, p); G.yB = s.y; if (G.modo === 'prueba') { if (!G.traza.length) G.n0 = s.n; G.traza.push(s.y); } if (Math.abs(G.yB - G.yA) > 1) G.yA = G.yB; if (G.modo === 'practica' || !G.robot) { G.hist.push({ y: s.y, vy: s.vy, g: s.g, forma: s.forma, mini: s.mini, suelo: s.suelo, puls: s.puls, y0: s.y0, y1: s.y1, gem: s.gem, rampa: s.rampa, monedas: s.monedas }); if (G.hist.length > 400) G.hist.splice(0, 200); }
@@ -62,12 +62,12 @@ function suena([k, y, v], b) { if (G.demo) return; if (k === 'aro' || k === 'tra
 function murio() { const b = G.m.s.n * DT, f = lim(b / G.nv.fin, 0, 1); G.est = 'muerto'; G.t = 0; G.pc = f; Sonido.cae(); G.sonando = false; if (!G.robot) cuenta(f, false); avisa('muere', G, f); }
 function gano() { G.est = 'fin'; G.t = 0; if (!G.robot) cuenta(1, true); avisa('gana', G); }
 // guarda el intento. Las monedas solo cuentan si se llega al final sin práctica
-function cuenta(f, todo) { if (G.def.propio && G.modo === 'prueba') { if (todo) G.superado = true; return; } const r = marca(G.nv.id), pr = G.modo === 'practica', k = pr ? 'p' : 'n'; G.antes = r[k]; G.record = f > r[k] + .0005; if (G.record) r[k] = f; if (!pr) r.int++; r.toq += G.m.s.toques; G.toques += G.m.s.toques; G.monNuevas = []; if (todo && !pr && !G.desde) { G.m.s.monedas.forEach((v, i) => { if (v && !r.mon[i]) { r.mon[i] = 1; G.monNuevas.push(i); } }); G.primera = !r.hecho; r.hecho = true; } guarda(); }
+function cuenta(f, todo) { if (G.def.propio && G.modo === 'prueba') { if (todo) G.superado = true; return; } const r = marca(G.nv.id), pr = G.modo === 'practica', k = pr ? 'p' : 'n'; G.antes = r[k]; G.record = f > r[k] + .0005; if (G.record) r[k] = f; if (!pr) r.int++; if (!todo) { D.golpes = (D.golpes || 0) + 1; if (!pr && f >= .9) D.casi = 1; } r.toq += G.m.s.toques; G.toques += G.m.s.toques; G.monNuevas = []; if (todo && !pr && !G.desde) { G.m.s.monedas.forEach((v, i) => { if (v && !r.mon[i]) { r.mon[i] = 1; G.monNuevas.push(i); } }); G.primera = !r.hecho; r.hecho = true; } guarda(); }
 
 // ---------- cada cuadro
 const FANT = { usados: [], monedas: [], toques: 0, muerto: 0, fin: 0 };
 function cuadro(ms) {
-  requestAnimationFrame(cuadro); const dt = Math.min(.1, Math.max(0, (ms - ms0) / 1000)); ms0 = ms; if (document.hidden || !G || !P || P.perdido()) return; if (G.est === 'pausa') { if (!G.pintar) return; G.pintar = false; } mando(ms); const { nv, M } = G, seg = 60 / nv.bpm, O = { ven, c1: hex(D.c1), c2: hex(D.c2), cara: D.cara, calma: D.aj.calma, monedas: G.demo ? null : D.niveles[nv.id]?.mon };
+  requestAnimationFrame(cuadro); const dt = Math.min(.1, Math.max(0, (ms - ms0) / 1000)); ms0 = ms; if (document.hidden || !G || !P || P.perdido()) return; if (G.est === 'pausa') { if (!G.pintar) return; G.pintar = false; } mando(ms); const { nv, M } = G, seg = 60 / nv.bpm, O = { ven, c1: hex(D.c1), c2: hex(D.c2), cara: D.cara, estela: D.estela, calma: D.aj.calma, monedas: G.demo ? null : D.niveles[nv.id]?.mon };
   if (G.est === 'juega') {
     if (G.sonando && Sonido.activo) G.b = Sonido.tiempo(ms); else { if (G.ms === null) G.ms = ms; G.b += Math.min(.1, (ms - G.ms) / 1000) / seg; G.ms = ms; const b = G.b; G.msDe = t => ms - (b - t) * seg * 1000; }
     if (G.b < G.control) { const i = G.hist.length - Math.round((G.control - G.b) * PASOS), h = G.hist[Math.max(0, i)], s = h && G.control > 0 ? { ...FANT, ...h } : { ...G.m.s, vy: 0 }; M.cuadro({ ...O, b: G.b, s, y: s.y }); avisa('cuadro', G, M); return vigila(dt); }

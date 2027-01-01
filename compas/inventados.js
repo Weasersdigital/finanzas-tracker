@@ -16,7 +16,7 @@ const X = {
   },
   hoy: () => X.pon(recetaDe(dia())), otro: k => X.pon(azar(k ?? X.receta?.k ?? 1, X.receta)), otraVez: () => X.pon(D.inventado),
   // al completar uno: cuántos del día van, la racha más larga y si ya ha caído uno de los casi imposibles
-  gana(G) { const n = +(G.nv.id.match(/^hoy-(-?\d+)$/) || [])[1]; if (n === n) { if (G.primera) D.dias = (D.dias || 0) + 1; D.racha = Math.max(D.racha || 0, X.racha); } if (G.def.lados === 8) D.cumbre = 1; Juego.guarda(); },
+  gana(G) { if (G.primera) D.generados = (D.generados || 0) + 1; const n = +(G.nv.id.match(/^hoy-(-?\d+)$/) || [])[1]; if (n === n) { if (G.primera) D.dias = (D.dias || 0) + 1; D.racha = Math.max(D.racha || 0, X.racha); } if (G.def.lados === 8) D.cumbre = 1; Juego.guarda(); },
   // días seguidos que se ha completado el nivel del día, hasta hoy o hasta ayer
   get racha() { let n = dia(), r = 0; const si = n => D.niveles['hoy-' + n]?.hecho; if (!si(n)) n--; while (si(n)) { r++; n--; } return r; }, avisa() {}
 };

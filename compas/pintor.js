@@ -68,7 +68,7 @@ void main(){ int t = int(v1.y + .5); float a0 = v1.z, a1 = v1.w, d, gr = v4.x; v
   else if (t == 11) { float z = a1 > 0. ? wp.y - a0 : a0 - wp.y; if (z < 0.) discard; sale = vec4(losas(vec2(wp.x, a0 - z), z), 1.); return; } // suelo (a1 = 0) o techo (a1 = 1) que empieza en y = a0
   else if (t == 12) { d = min(sdCaja(p, vec2(h.x, a0)), sdCaja(p, vec2(a0, h.y))); }
   else if (t == 13) { d = max(length(p + vec2(0., h.y)) - h.x, -p.y - h.y); } // media luna apoyada
-  else if (t == 15) { if (abs(p.x) > h.x) discard; d = abs(p.y) - h.y; } // cinta: trozos que se pegan sin que se note la junta
+  else if (t == 15) { if (p.x < -h.x + p.y * a0 || p.x >= h.x - p.y * a1) discard; d = abs(p.y) - h.y - gr * p.x / h.x; } // cinta: trozos que se pegan sin que se note la junta. a0, a1: tangente de medio giro en cada punta, para cortarla al sesgo; gr: lo que engorda de la mitad a la punta
   else d = sdTramo(p, vec2(-h.x + h.y, 0.), vec2(h.x - h.y, 0.)) - h.y; // 14: tramo con puntas redondas
   float den = clamp(.5 - d / px, 0., 1.), bor = gr > 0. && v3.a > 0. ? clamp(.5 - (abs(d + gr * .5) - gr * .5) / px, 0., 1.) * v3.a : 0.;
   float al = max(ar * den * (1. - bor), 0.) ; vec3 c = rel * al + v3.rgb * bor * den; al += bor * den;

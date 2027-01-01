@@ -48,6 +48,9 @@ La dificultad se cuenta en lados: un triángulo es lo más fácil y un círculo,
 - `herramientas/`: el sintetizador propio, las partituras de las canciones y `dias.js`, que prepara el calendario.
 - `pruebas/`: robots que juegan los niveles.
 
+## El taller
+Personajes (`CARAS` en `escena.js`), estelas y choques (`estela`, `polvora`) se eligen en el taller. Cada uno tiene su condición en `menu.js` (`CARA`, `ESTELA`, `CHOQUE`): monedas, niveles, intentos, saltos, práctica, niveles del día. Lo que se acaba de conseguir se avisa al chocar o al terminar un nivel. Las estelas marcan la canción: «Puntos» y «Figuras» dejan una señal en cada trozo de tiempo y «Pulso» engorda con el bombo. En forma de onda la línea se pinta siempre, porque es la que enseña el camino.
+
 ## El nivel de hoy y los inventados
 
 El generador compone un nivel entero a partir de un número, una canción y una dificultad: el mismo número da siempre el mismo nivel, en cualquier navegador.

@@ -7,13 +7,64 @@ const FZA = { bajo: hex('#ff7ac8'), salto: hex('#ffd53d'), alto: hex('#ff8a2b'),
 const PORTAL = { cubo: hex('#5dff9b'), nave: hex('#ff6fd0'), bola: hex('#ff9a3d'), platillo: hex('#ffe14d'), onda: hex('#4de3ff'), rayo: hex('#e9e6ff') };
 const ORO = hex('#ffcf4a'), BASE2 = [0, 1, 0], PALETA = { cielo: '#1b2340', cielo2: '#31406e', forma: '#26325a', forma2: '#3d4f86', luz: '#a8c4ff', bloque: '#2a3560', bloque2: '#1a2242', borde: '#dfe8ff', piso: '#1d2647', piso2: '#2c3866', linea: '#dfe8ff', peligro: '#0d1020', peligro2: '#ffffff', acento: '#ffd53d' };
 
+// ---------- lo que salta en trozos: partículas y anillos. F dibuja una figura; n son los lados de las partículas. Lo usan los niveles y las muestras del taller
+const CHOQUES = ['trozos', 'cristal', 'cubitos', 'confeti', 'ondas', 'tinta'], ESTELAS = ['cinta', 'trazo', 'puntos', 'bandas', 'figuras', 'pulso', 'chispas'];
+function polvora(F, n) {
+  const L = [], A = [], pon = (x, y, o) => { if (L.length < 420) L.push({ x, y, vx: 0, vy: 0, gr: 0, roz: 0, t: 0, vida: 1, s: .1, r: 0, vr: 0, k: T.poli, p: n, c: BL, luz: 1, ale: 0, ...o }); };
+  const chispa = (x, y, k, c, o = {}) => { for (let i = 0; i < k; i++) { const g = (o.g0 ?? 0) + (al() - .5) * (o.ab ?? TAU), v = (o.v ?? 6) * (.35 + al() * .9); pon(x + (al() - .5) * (o.an ?? .3), y + (al() - .5) * (o.al ?? .3), { vx: cos(g) * v + (o.vx || 0), vy: sin(g) * v, gr: o.gr ?? 0, vida: (o.vida ?? .8) * (.6 + al() * .7), s: (o.s ?? .12) * (.6 + al() * .8), r: al() * 6, vr: (al() - .5) * 14, k: o.k ?? T.poli, p: o.p ?? n, c, luz: o.luz ?? 1, roz: o.roz ?? 1.6 }); } };
+  // cada forma de chocar. z: 1, o −1 si es el gemelo, que cae hacia arriba; piso: dónde rebota
+  const tipo = {
+    trozos(x, y, z, a, b) { chispa(x, y, 26, a, { v: 10, vida: 1.5, s: .2, gr: 14 * z, roz: .8, luz: .9 }); chispa(x, y, 20, b, { v: 13, vida: 1.1, s: .15, gr: 10 * z, roz: 1 }); },
+    cristal(x, y, z, a, b) { for (let i = 0; i < 20; i++) { const g = i / 20 * TAU + al() * .3, v = 3 + al() * 7; pon(x + cos(g) * .28, y + sin(g) * .28, { vx: cos(g) * v, vy: sin(g) * v, gr: 5 * z, roz: 1.4, vida: 1.1 + al() * .6, s: .11 + al() * .22, r: al() * TAU, vr: (al() - .5) * 9, k: T.tri, p: .01, c: i % 3 === 2 ? mix3(b, BL, .55) : i % 3 ? b : a, luz: .9 }); } },
+    cubitos(x, y, z, a, b, piso) { for (let i = 0; i < 16; i++) { const dx = (i % 4 - 1.5) * .25, dy = ((i >> 2) - 1.5) * .25; pon(x + dx, y + dy, { vx: dx * 11 + (al() - .5) * 4 + 2, vy: z * (3 + al() * 6) + dy * 9, gr: 24 * z, roz: .3, vida: 1.7, s: .125, vr: (al() - .5) * 12, k: T.caja, p: .01, c: abs(dx) < .2 && abs(dy) < .2 ? b : a, luz: .8, piso, z }); } },
+    confeti(x, y, z, a, b) { const C = [a, b, BL, a, b, FZA.azul, FZA.verde, ORO]; for (let i = 0; i < 46; i++) { const g = al() * TAU, v = 5 + al() * 17; pon(x, y, { vx: cos(g) * v, vy: sin(g) * v + 4 * z, gr: 5 * z, roz: 3.4, vida: 1.3 + al() * .7, s: .09 + al() * .07, r: al() * TAU, vr: (al() - .5) * 8, k: T.caja, p: .01, c: C[i % 8], luz: .7, ale: 7 + al() * 9 }); } },
+    ondas(x, y, z, a, b) { const r = al() * TAU; [a, BL, b].forEach((c, i) => A.push({ x, y, c, t: -.1 * i, vida: .95, v: 4.6 - .5 * i, g: .17, r, vr: z * (.8 + .2 * i) })); chispa(x, y, 14, a, { v: 9, vida: 1, s: .13, gr: 8 * z }); },
+    tinta(x, y, z, a, b) { for (let i = 0; i < 15; i++) { const g = i / 15 * TAU + al() * .5, v = 4 + al() * 9; pon(x, y, { vx: cos(g) * v, vy: sin(g) * v, gr: 1.5 * z, roz: 5, vida: 1.3 + al() * .5, s: .16 + al() * .3, k: T.disco, p: 0, c: i % 3 ? a : b, luz: .5 }); } chispa(x, y, 20, a, { v: 12, vida: 1, s: .07, gr: 18 * z, k: T.disco, p: 0, luz: .5 }); }
+  };
+  return {
+    L, A, chispa, limpia() { L.length = A.length = 0; }, choca: (k, x, y, z, a, b, piso = -1e9 * z) => { (tipo[k] || tipo.trozos)(x, y, z, a, b, piso); chispa(x, y, 14, BL, { v: 17, vida: .6, s: .07, k: T.disco, luz: 2 }); },
+    // pasa el tiempo (dv) y dibuja; cla: 1 si el fondo es claro
+    paso(dv, cla, ve = true) {
+      for (let i = L.length - 1; i >= 0; i--) { const q = L[i]; q.t += dv; if (q.t >= q.vida) { L[i] = L[L.length - 1]; L.pop(); continue; } const k = Math.exp(-q.roz * dv); q.vx *= k; q.vy = q.vy * k - q.gr * dv; q.x += q.vx * dv; q.y += q.vy * dv; q.r += q.vr * dv; if (q.piso !== undefined && (q.y - q.piso) * q.z < q.s) { q.y = q.piso + q.s * q.z; if (q.vy * q.z < 0) { q.vy *= -.45; q.vx *= .75; q.vr *= .5; } } if (!ve) continue; const f = 1 - q.t / q.vida, e = q.s * (.4 + .6 * f); F(q.k, q.x, q.y, q.ale ? e * max(.12, abs(cos(q.t * q.ale + q.r))) : e, e, q.r, q.p, 0, por(q.c, .7 + q.luz * .6 * (1 - .5 * cla)), min(1, f * 2), BL, 0, 0, 0, 0, .35 * (1 - cla)); }
+      for (let i = A.length - 1; i >= 0; i--) { const q = A[i]; q.t += dv; if (q.t >= q.vida) { A.splice(i, 1); continue; } if (!ve || q.t <= 0) continue; const u = q.t / q.vida, e = .35 + q.v * (1 - (1 - u) * (1 - u)) * .8; const cl = cla ? mix3(q.c, NE, .25) : q.c, gg = q.g * (1 - u * .7); F(T.poli, q.x, q.y, e, e, q.r + q.vr * q.t, n, 0, q.c, .1 * (1 - u), por(cl, 1.2), 1 - u * u, gg, 0, 0, 0); F(T.poli, q.x, q.y, e + gg, e + gg, q.r + q.vr * q.t, n, 0, q.c, 0, cl, .22 * (1 - u), gg * 3, 0, 0, 1 - cla); }
+    }
+  };
+}
+// ---------- la estela. L: puntos [x, y, tiempo] por los que ha pasado; o: { k (cuál), b (ahora), punta (punto de ahora mismo, o nada), onda (si va en diagonal), e (tamaño), gor (grosor), c, c2, eje (si es la del gemelo: suma de suelo y techo), n (lados), cla, late (tiempo → bombo) }
+const COLA = { cinta: 1.1, trazo: 2.6, puntos: 2.2, bandas: 1.3, figuras: 1.9, pulso: 1.7, chispas: 1.7 }, MARCAS = { puntos: 8, figuras: 4, chispas: 16 }, azarDe = k => { const q = sin(k * 127.1) * 43758.5453; return q - floor(q); }, TR = []; // TR: los tramos de este cuadro
+function estela(F, L, o) {
+  const { k, b, c, c2, onda, e = 1, gor, cla = 0, n = 4 } = o, osc = 1 - cla, cola = onda ? 3.2 : COLA[k] || 1.1, z = o.eje === undefined ? 1 : -1, tin = (q, v) => mix3(por(q, 1 + (v - 1) * osc), NE, .12 * cla), cada = MARCAS[k] || 0, fino = onda && cada ? .6 : 1, viva = t => lim(1 - (b - t) / cola, 0, 1); let m = 0;
+  for (let i = 0; i < L.length; i++) { const p0 = L[i], p1 = L[i + 1] || o.punta; if (!p1) break; const dx = p1[0] - p0[0], dy = (p1[1] - p0[1]) * z, l = hypot(dx, dy) / 2; if (l < .001) continue; const q = TR[m] ||= {}; m++; q.a = p0; q.z = p1; q.dx = dx; q.dy = dy; q.l = l; q.x = (p0[0] + p1[0]) / 2; q.y = z < 0 ? o.eje - (p0[1] + p1[1]) / 2 : (p0[1] + p1[1]) / 2; q.g = Math.atan2(dy, dx); q.s = 0; }
+  for (let i = 1; i < m; i++) { const d = TR[i].g - TR[i - 1].g; TR[i].s = abs(d) < 1.1 ? Math.tan(d / 2) : 0; } // medio giro entre un tramo y el siguiente
+  for (let i = 0; i < m; i++) {
+    const q = TR[i], { l, g } = q, f0 = viva(q.a[2]), f = viva(q.z[2]), t0 = q.s, t1 = i + 1 < m ? TR[i + 1].s : 0;
+    // tira de grosor w0 → w1, separada dp del centro
+    const tira = (dp, w0, w1, c, a, suma) => { const u = dp * (t0 - t1) / 2, hh = (w0 + w1) / 2, d = (w1 - w0) / 2; F(T.cinta, q.x + cos(g) * u - sin(g) * dp, q.y + sin(g) * u + cos(g) * dp, l - dp * (t0 + t1) / 2, hh, g, t0, t1, c, a, BL, 0, d, max(abs(d), hh * max(abs(t0), abs(t1))), 0, suma); };
+    if (f > 0) {
+      if (onda) { F(T.tramo, q.x, q.y, l + gor * fino, gor * fino, g, 0, 0, tin(c, 1.1), f * .9, c, 0, 0, .3, .3 * f, .35 * osc); F(T.tramo, q.x, q.y, l + gor * .4 * fino, gor * .4 * fino, g, 0, 0, BL, f, BL, 0, 0, 0, 0, 0); }
+      else if (k === 'trazo') { tira(0, .045 * e, .045 * e, tin(c, 1.5), f, .1 * osc); tira(0, .16 * e, .16 * e, c, f * .22, osc); }
+      else if (k === 'bandas') for (let j = -1; j < 2; j++) tira(j * .21 * e, .105 * e, .105 * e, j ? tin(j < 0 ? c2 : c, 1.1) : mix3(BL, NE, .8 * cla), f * .9, .12 * osc);
+      else if (k === 'pulso') { const la = o.late || (() => .5), w0 = (.03 + .36 * la(q.a[2])) * e * (.4 + .6 * f0), w1 = (.03 + .36 * la(q.z[2])) * e * (.4 + .6 * f); tira(0, w0, w1, tin(c, 1.2), f * .9, .2 * osc); tira(0, w0 * 1.7 + .05, w1 * 1.7 + .05, c, f * .18, osc); }
+      else if (!cada) { tira(0, gor * f0, gor * f, tin(c, 1.15), f * (.6 + .2 * cla), .3 * osc); tira(0, gor * f0 * 2.2, gor * f * 2.2, c, f * .16, osc); }
+    }
+    // las que dejan marcas: una por cada trocito de tiempo, siempre en el mismo sitio de la canción
+    if (cada) for (let j = floor(q.a[2] * cada) + 1; j <= q.z[2] * cada; j++) {
+      const t = j / cada, u = (t - q.a[2]) / (q.z[2] - q.a[2] || 1), a = b - t, v = lim(1 - a / (onda ? 2.6 : cola), 0, 1); if (v <= 0) continue; const x = q.a[0] + q.dx * u, y = (z < 0 ? o.eje - q.a[1] : q.a[1]) + q.dy * u, par = j % 2 ? c : c2;
+      if (k === 'puntos') { const gr = j % 8 === 0, r = (gr ? .2 : j % 2 ? .07 : .11) * e * (.55 + .45 * v); F(T.disco, x, y, r, r, 0, 0, 0, tin(gr ? c2 : c, 1.25), min(1, v * 1.5), tin(c, 1.1), gr ? min(1, v * 1.5) : 0, gr ? .07 : 0, .3, .5 * v * osc, 0); }
+      else if (k === 'figuras') { const r = .5 * e * (.35 + .65 * v); F(T.poli, x, y, r, r, -a * 1.5 * z, n, .02, par, .22 * v, tin(par, 1.2), min(1, v * 1.3), .08, .3, .3 * v * osc, 0); }
+      else { const h = azarDe(j), w = azarDe(j + .37), d = .22 + a * .75, r = (.075 + .13 * h * h) * e * (.3 + .7 * v) * (.7 + .3 * sin(b * 24 + j * 2)); F(T.poli, x + (w - .5) * d, y + (h - .5) * 1.2 * d * e - a * a * .22 * z, r, r, b * 2.5 + j, 4, 0, tin(j % 3 ? par : mix3(BL, NE, cla), 1.5), min(1, v * 1.8), c, 0, 0, .25, .45 * v * osc, .3 * osc); }
+    }
+  }
+}
+
 // ---------- valores que cambian con el tiempo de la canción: lista de [tiempo, valor, lo que tarda]
 function valor(L, b) { let v = L[0][1]; for (let i = 1; i < L.length && L[i][0] <= b; i++) { const d = L[i][2] ?? 0, u = d > 0 ? suave((b - L[i][0]) / d) : 1; v = mezcla(v, L[i][1], u); } return v; }
 // ---------- la canción convertida en latidos
 function latidos(C) {
   const ult = (A, b) => { let i = 0, j = A.length; while (i < j) { const m = i + j >> 1; A[m] <= b ? i = m + 1 : j = m; } return i - 1; }, t = C.melodia.map(n => n[0]), N = C.melodia.map(n => n[1]), lo = min(...N), hi = max(...N, lo + 1);
   const late = (A, b, d) => { const i = ult(A, b); if (i < 0) return 0; const u = 1 - (b - A[i]) / d; return u > 0 ? u * u : 0; };
-  return b => { const i = ult(t, b), h = k => k < 0 ? .5 : (N[k] - lo) / (hi - lo), e = C.energia, q = lim(b * 4, 0, e.length - 1.001), j = floor(q); return { tiempo: b, bombo: late(C.bombo, b, .5), caja: late(C.caja, b, .6), plato: late(C.plato, b, .25), pulso: late(t, b, .6), nota: i < 0 ? .5 : mezcla(h(i - 1), h(i), suave((b - t[i]) / .12)), energia: mezcla(e[j] || 0, e[j + 1] || 0, q - j) }; };
+  const todo = b => { const i = ult(t, b), h = k => k < 0 ? .5 : (N[k] - lo) / (hi - lo), e = C.energia, q = lim(b * 4, 0, e.length - 1.001), j = floor(q); return { tiempo: b, bombo: late(C.bombo, b, .5), caja: late(C.caja, b, .6), plato: late(C.plato, b, .25), pulso: late(t, b, .6), nota: i < 0 ? .5 : mezcla(h(i - 1), h(i), suave((b - t[i]) / .12)), energia: mezcla(e[j] || 0, e[j + 1] || 0, q - j) }; };
+  todo.golpe = b => max(late(C.bombo, b, .42), .55 * late(t, b, .4)); return todo; // lo fuerte que se pinta la estela «pulso» en cada instante
 }
 const SINMUS = { melodia: [[0, 60, 1], [1e6, 72, 1]], bombo: Array.from({ length: 400 }, (_, i) => i), caja: Array.from({ length: 200 }, (_, i) => i * 2 + 1), plato: [], energia: [.5, .5] };
 
@@ -88,10 +139,10 @@ function monta(P, nv, cancion) {
   const puertas = nv.ev.filter(e => e.k === 'forma' || e.k === 'grav' || e.k === 'mini' || e.k === 'gemelo').map(e => ({ ...e, x: nv.x(e.b) })); nv.vel.forEach(([b, v], i) => { if (i && v !== nv.vel[i - 1][1]) puertas.push({ k: 'vel', v, mas: v > nv.vel[i - 1][1], b, x: nv.x(b), y: nv.ys[lim(round(b * PASOS), 0, nv.ys.length - 1)] }); }); for (const c of nv.cam) if (c.voltea !== undefined) puertas.push({ k: 'voltea', b: c.b, x: nv.x(c.b), y: c.y }); puertas.sort((p, q) => p.x - q.x);
   const capas = [-2, -1, 0, 1, 2].map(c => nv.o.filter(o => o.t === 'deco' && (o.capa ?? -1) === c)), solidos = nv.o.filter(o => o.t === 'bloque' || o.t === 'cuna'), cosas = nv.o.filter(o => o.t !== 'deco' && o.t !== 'bloque' && o.t !== 'cuna');
   const polvo = Array.from({ length: arte.polvo?.n ?? 22 }, () => ({ x: al(), y: al(), p: .15 + .6 * al(), s: .05 + al() * .16, g: al() * 6, v: (al() - .5) * 2 }));
-  const M = { nv, arte, pal, rot: 0, part: [], ondas: [], estela: [], usados: new Map(), golpe: 0, flash: 0, tinte: BL, croma: 0, camy: null, ub: null, giroRayo: 0, llama: 0, esc: 1, colapso: 0 };
-  M.olvida = b => { M.part.length = 0; M.ondas.length = 0; M.estela.length = 0; M.usados.clear(); M.golpe = M.flash = M.croma = 0; M.camy = null; M.ub = b; M.rot = 0; M.esc = 1; M.colapso = 0; };
+  const PV = polvora(P.fig, nv.lados && nv.lados < 9 ? nv.lados : 4), { chispa } = PV;
+  const M = { nv, arte, pal, rot: 0, ondas: [], estela: [], usados: new Map(), golpe: 0, flash: 0, tinte: BL, croma: 0, camy: null, ub: null, giroRayo: 0, llama: 0, esc: 1, colapso: 0, apaga: 0 };
+  M.olvida = b => { PV.limpia(); M.ondas.length = 0; M.estela.length = 0; M.usados.clear(); M.golpe = M.flash = M.croma = 0; M.camy = null; M.ub = b; M.rot = 0; M.esc = 1; M.colapso = M.apaga = 0; };
   M.olvida(null); M.late = late; M.ideal = ideal;
-  const chispa = (x, y, n, c, o = {}) => { for (let i = 0; i < n && M.part.length < 420; i++) { const g = (o.g0 ?? 0) + (al() - .5) * (o.ab ?? TAU), v = (o.v ?? 6) * (.35 + al() * .9); M.part.push({ x: x + (al() - .5) * (o.an ?? .3), y: y + (al() - .5) * (o.al ?? .3), vx: cos(g) * v + (o.vx || 0), vy: sin(g) * v, gr: o.gr ?? 0, t: 0, vida: (o.vida ?? .8) * (.6 + al() * .7), s: (o.s ?? .12) * (.6 + al() * .8), r: al() * 6, vr: (al() - .5) * 14, k: o.k ?? T.poli, p: o.p ?? (nv.lados && nv.lados < 9 ? nv.lados : 4), c, luz: o.luz ?? 1, roz: o.roz ?? 1.6 }); } };
   const ola = (x, y, f = .03, v = .9) => M.ondas.push({ x, y, r: 0, f, f0: f, v });
   // lo que recibe el arte de un nivel cuando dibuja por su cuenta cada cuadro (arte.detras y arte.delante)
   const MANO = { nv, T, por, mezcla: mix3, BL, fig: P.fig }, mano = (b, mus, p, cam, x0, x1, y0, y1, suelo, techo, X, E) => Object.assign(MANO, { b, mus, p, cam, x0, x1, y0, y1, suelo, techo, X, Y: E.y, calma: !!E.calma });
@@ -108,7 +159,7 @@ function monta(P, nv, cancion) {
     else if (k === 'forma') { const c = PORTAL[v]; chispa(x, y, 26, c, { v: 9, vida: .7, s: .15 }); ola(x, y, .05, 1.1); if (!o.calma) { M.flash = .28; M.tinte = c; M.croma = .012; } M.rot = 0; M.estela.length = 0; }
     else if (k === 'grav' || k === 'mini') { chispa(x, y, 14, k === 'mini' ? PORTAL.nave : FZA.azul, { v: 6, vida: .5 }); ola(x, y, .025, 1); }
     else if (k === 'gemelo') { const e = (s.y0 + (s.y1 ?? s.y0 + 8)) / 2; chispa(x, 2 * e - y, 26, FZA.verde, { v: 8, vida: .7, s: .14 }); ola(x, e, .05, 1.1); M.estela.length = 0; if (!o.calma) { M.flash = .2; M.tinte = FZA.verde; } }
-    else if (k === 'muere') { if (s.gem && s.y1 !== null) { const z = s.y0 + s.y1 - y; chispa(x, z, 26, c2, { v: 10, vida: 1.5, s: .2, gr: -14, roz: .8, luz: .9 }); chispa(x, z, 16, c1, { v: 13, vida: 1.1, s: .15, gr: -10 }); ola(x, z, .06, 1.5); } chispa(x, y, 26, c1, { v: 10, vida: 1.5, s: .2, gr: 14, roz: .8, luz: .9 }); chispa(x, y, 20, c2, { v: 13, vida: 1.1, s: .15, gr: 10, roz: 1 }); chispa(x, y, 14, BL, { v: 17, vida: .6, s: .07, k: T.disco, luz: 2 }); ola(x, y, .09, 1.5); M.golpe = .5; if (!o.calma) { M.flash = .5; M.tinte = BL; M.croma = .03; } }
+    else if (k === 'muere') { if (s.gem && s.y1 !== null) { const z = s.y0 + s.y1 - y; PV.choca(o.choque, x, z, -1, c2, c1, s.y1); ola(x, z, .06, 1.5); } PV.choca(o.choque, x, y, 1, c1, c2, s.y0); ola(x, y, .09, 1.5); M.golpe = .5; if (!o.calma) { M.flash = .5; M.tinte = BL; M.croma = .03; } }
     else if (k === 'fin') { for (let q = 0; q < 3; q++) chispa(x, y, 30, [c1, c2, pal.acento][q], { v: 8 + q * 5, vida: 2.4, s: .2, roz: .9 }); ola(x, y, .12, 1.3); if (!o.calma) { M.flash = .8; M.tinte = BL; M.croma = .03; } }
   };
   // ---------- un cuadro. E = { b, s (estado), y (altura suavizada), ven: {w, h} en píxeles, c1, c2, cara, calma, oculto, monedas: ya ganadas, avance }
@@ -148,8 +199,8 @@ function monta(P, nv, cancion) {
       else if (o.t === 'moneda') { const k = us !== undefined ? lim((b - us) * 1.4, 0, 1) : 0; if (k >= 1) continue; const ya = E.monedas && E.monedas[o.m], c = ya ? mix3(ORO, [.7, .75, .85], .8) : ORO, f = (1 - k) * (ya ? .6 : 1), e = (1 + .08 * mus.bombo + k * 1.2) * u, y2 = y + sin(b * PI / 2) * .1 + k * 1.5; F(T.luz, x, y2, 1.3 * e, 1.3 * e, 0, 2, 0, c, .42 * f, BL, 0, 0, 0, 0, osc); if (cla > 0) F(T.disco, x, y2, .58 * e, .58 * e, 0, 0, 0, NE, cla * f * u, BL, 0, 0, 0, 0, 0); F(T.disco, x, y2, .5 * e, .5 * e, 0, 0, 0, por(c, .75), f * u, por(c, 1.45 - .4 * cla), f * u, .09, .4, .35 * f * osc, 0); F(nv.lados && nv.lados < 9 ? T.poli : T.disco, x, y2, .27 * e, .27 * e, b * .8, nv.lados, .02, BL, .95 * f * u, BL, 0, 0, 0, 0, 0); } }
     const gem = s.gem && s.y1 !== null && s.y0 !== undefined, eje = gem ? s.y0 + s.y1 : 0; if (gem) { const e = eje / 2; F(T.luz, X, e, 9, .7, 0, 1.6, 0, p.luz, (.35 + .25 * mus.bombo) * (1 - .85 * cla), BL, 0, 0, 0, 0, 1); for (let x = floor(x0 / 2) * 2; x < x1; x += 2) F(T.tramo, x + 1, e, .55 + .3 * mus.bombo, .035, 0, 0, 0, por(p.linea, 1.1), .75, BL, 0, 0, 0, 0, 0); if (vivo) F(T.cinta, X, e, abs(E.y - e), .025, PI / 2, 0, 0, p.linea, .25, BL, 0, 0, 0, 0, .5); }
     // estela
-    const E2 = M.estela, cola = s.forma === 'onda' ? 3.2 : 1.1; if (vivo && b >= 0) { const u = E2[E2.length - 1]; if (u && b < u[2]) E2.length = 0; const dy = s.forma === 'nave' ? -.16 * inv : s.forma === 'platillo' ? -.2 * inv : 0; if (s.forma === 'onda') { const d = sign(s.vy); if (!u || u[3] !== d || u[4] !== s.forma) E2.push([X, E.y, b, d, s.forma]); else { const w2 = E2[E2.length - 2]; if (w2 && w2[3] === d && b - w2[2] < 9) { u[0] = X; u[1] = E.y; u[2] = b; } else E2.push([X, E.y, b, d, s.forma]); } } else if (!u || b - u[2] > .03) E2.push([X, E.y + dy, b, 0, s.forma]); } while (E2.length && b - E2[0][2] > cola + .6) E2.shift();
-    const c0 = E2.fuerte > b ? mix3(E.c2, M.fuerte, min(1, E2.fuerte - b)) : E.c2, gor = s.forma === 'onda' ? .13 * (s.mini ? .7 : 1) : .17 * (s.mini ? .6 : 1) * (E2.fuerte > b ? 1.5 : 1); for (let z = 0; z <= (gem ? 1 : 0); z++) for (let i = 0; i <= E2.length - 1; i++) { const p0 = E2[i], p1 = E2[i + 1] || (vivo ? [X, E.y + (s.forma === 'nave' ? -.16 * inv : s.forma === 'platillo' ? -.2 * inv : 0), b] : null); if (!p1) break; const f = lim(1 - (b - p1[2]) / cola, 0, 1), ce = z ? E.c1 : c0, dx = p1[0] - p0[0], dy = (p1[1] - p0[1]) * (z ? -1 : 1), my = z ? eje - (p0[1] + p1[1]) / 2 : (p0[1] + p1[1]) / 2, l = hypot(dx, dy) / 2; if (f <= 0 || l < .001) continue; const k = s.forma === 'onda' ? 1 : f; if (s.forma === 'onda') F(T.tramo, (p0[0] + p1[0]) / 2, my, l + gor, gor, Math.atan2(dy, dx), 0, 0, tinta(ce, 1.1), f * .9, ce, 0, 0, .3, .3 * f, .35 * osc); else { F(T.cinta, (p0[0] + p1[0]) / 2, my, l, gor * k, Math.atan2(dy, dx), 0, 0, tinta(ce, 1.15), f * (.6 + .2 * cla), BL, 0, 0, 0, 0, .3 * osc); F(T.cinta, (p0[0] + p1[0]) / 2, my, l, gor * k * 2.2, Math.atan2(dy, dx), 0, 0, ce, f * .16, BL, 0, 0, 0, 0, osc); } if (s.forma === 'onda') F(T.tramo, (p0[0] + p1[0]) / 2, my, l + gor * .4, gor * .4, Math.atan2(dy, dx), 0, 0, BL, f, BL, 0, 0, 0, 0, 0); }
+    const E2 = M.estela, cola = s.forma === 'onda' ? 3.2 : COLA[E.estela] || 1.1; if (vivo && b >= 0) { const u = E2[E2.length - 1]; if (u && b < u[2]) E2.length = 0; const dy = s.forma === 'nave' ? -.16 * inv : s.forma === 'platillo' ? -.2 * inv : 0; if (s.forma === 'onda') { const d = sign(s.vy); if (!u || u[3] !== d || u[4] !== s.forma) E2.push([X, E.y, b, d, s.forma]); else { const w2 = E2[E2.length - 2]; if (w2 && w2[3] === d && b - w2[2] < 9) { u[0] = X; u[1] = E.y; u[2] = b; } else E2.push([X, E.y, b, d, s.forma]); } } else if (!u || b - u[2] > .03) E2.push([X, E.y + dy, b, 0, s.forma]); } M.apaga = vivo ? 0 : M.apaga + dv * 1.6; while (E2.length && b + M.apaga - E2[0][2] > cola + .6) E2.shift();
+    { const fu = E2.fuerte > b, onda = s.forma === 'onda', c0 = fu ? mix3(E.c2, M.fuerte, min(1, E2.fuerte - b)) : E.c2, R0 = { k: E.estela || 'cinta', b: b + M.apaga, punta: vivo ? [X, E.y + (s.forma === 'nave' ? -.16 * inv : s.forma === 'platillo' ? -.2 * inv : 0), b] : null, onda, e: (s.mini ? .6 : 1) * (fu ? 1.25 : 1), gor: onda ? .13 * (s.mini ? .7 : 1) : .17 * (s.mini ? .6 : 1) * (fu ? 1.5 : 1), c: c0, c2: E.c1, n: nv.lados && nv.lados < 9 ? nv.lados : 24, cla, late: late.golpe }; estela(F, E2, R0); if (gem) estela(F, E2, { ...R0, c: E.c1, c2: c0, eje }); }
     if (M.rayo && b - M.rayo.b < .35 && b >= M.rayo.b) { const k = 1 - (b - M.rayo.b) / .35, r = M.rayo; F(T.haz, r.x, (r.a + r.z) / 2, .5 * k, abs(r.z - r.a) / 2 + .3, 0, 1.4, 0, mix3(E.c2, BL, .4 * osc), 1.6 * k, BL, 0, 0, 0, 0, osc); }
     // personaje
     if (vivo) { let g = 0; const e = s.mini ? Nucleo.K.mini : 1;
@@ -157,7 +208,7 @@ function monta(P, nv, cancion) {
       if (s.suelo && s.forma !== 'rayo' && al() < dv * 16) chispa(X - .35 * e, E.y - inv * R * .95, 1, E.c2, { g0: PI - inv * .5, ab: .6, v: 3.5, vida: .35, s: .06, gr: -inv * 6 });
       personaje(P, X, E.y, e * (E.esc ?? 1), g, s.forma, E.cara, E.c1, E.c2, { llama: M.llama, giro: M.giroRayo, inv: s.forma === 'nave' || s.forma === 'platillo' ? inv : 1, luz: (.4 + .35 * mus.bombo) * (1 - .75 * cla), cla }); if (gem) personaje(P, X, eje - E.y, e * (E.esc ?? 1), -g, s.forma, E.cara, E.c2, E.c1, { llama: M.llama, giro: -M.giroRayo, inv: s.forma === 'nave' || s.forma === 'platillo' ? -inv : -1, luz: (.4 + .35 * mus.bombo) * (1 - .75 * cla), cla }); }
     // partículas
-    for (let i = M.part.length - 1; i >= 0; i--) { const q = M.part[i]; q.t += dv; if (q.t >= q.vida) { M.part[i] = M.part[M.part.length - 1]; M.part.pop(); continue; } const k = Math.exp(-q.roz * dv); q.vx *= k; q.vy = q.vy * k - q.gr * dv; q.x += q.vx * dv; q.y += q.vy * dv; q.r += q.vr * dv; const f = 1 - q.t / q.vida; F(q.k, q.x, q.y, q.s * (.4 + .6 * f), q.s * (.4 + .6 * f), q.r, q.p, 0, por(q.c, .7 + q.luz * .6 * (1 - .5 * cla)), min(1, f * 2), BL, 0, 0, 0, 0, .35 * osc); }
+    PV.paso(dv, cla);
     for (let i = M.ondas.length - 1; i >= 0; i--) { const o = M.ondas[i]; o.r += dv * o.v * .9; o.f = o.f0 * max(0, 1 - o.r / .9); if (o.f <= 0) M.ondas.splice(i, 1); }
     deco(capas[3]);
     // suelo y techo
@@ -167,5 +218,5 @@ function monta(P, nv, cancion) {
   };
   return M;
 }
-globalThis.Escena = { monta, personaje, CARAS, FZA, PORTAL, latidos, SINMUS };
+globalThis.Escena = { monta, personaje, polvora, estela, CHOQUES, ESTELAS, CARAS, FZA, PORTAL, latidos, SINMUS };
 })();
