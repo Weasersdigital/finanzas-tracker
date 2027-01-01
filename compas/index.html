@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Compás</title>
+<meta name="claude:search" content="Compás, juego de ritmo y plataformas de un solo botón para ordenador y móvil, del mismo género que Geometry Dash pero con niveles, dibujos y música propios. Un personaje geométrico avanza solo y se salta al compás de la canción. Tiene modo práctica con puntos de control, un robot que enseña cada nivel y un taller para elegir personaje y colores.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600&family=Unbounded:wght@500;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css"><link rel="stylesheet" href="editor.css">
+</head><body>
+<canvas id="c" aria-label="Pantalla del juego"></canvas>
+<div id="rotulos" aria-hidden="true"></div>
+
+<main id="inicio" class="pant">
+  <h1>Compás</h1>
+  <nav id="figuras" aria-label="Menú principal">
+    <button id="i-taller" class="fig f4"><svg viewBox="-60 -60 120 120" aria-hidden="true"><rect x="-44" y="-44" width="88" height="88" rx="10"/></svg><canvas id="i-cara" width="144" height="144" aria-hidden="true"></canvas><span>Taller</span></button>
+    <button id="i-jugar" class="fig f3"><svg viewBox="-60 -60 120 120" aria-hidden="true"><path d="M-34 -52L54 0L-34 52Z"/></svg><span>Jugar</span></button>
+    <button id="i-crear" class="fig f5"><svg viewBox="-60 -60 120 120" aria-hidden="true"><path d="M0 -52L49.5 -16L30.6 42L-30.6 42L-49.5 -16Z"/><path class="signo" d="M0 -20V24M-22 2H22"/></svg><span>Crear</span></button>
+  </nav>
+  <div id="pie"><p>Toca, haz clic o pulsa espacio para saltar.</p><button id="i-ajustes" class="texto">Ajustes</button></div>
+</main>
+
+<section id="niveles" class="pant" hidden aria-label="Niveles">
+  <header><button id="n-atras" class="redondo" aria-label="Volver al inicio"><svg viewBox="0 0 24 24"><path d="M15 4L7 12L15 20"/></svg></button><div id="n-puntos"></div><p id="n-total"></p></header>
+  <div id="carril" tabindex="-1"></div>
+  <button id="n-ant" class="redondo" aria-label="Nivel anterior"><svg viewBox="0 0 24 24"><path d="M15 4L7 12L15 20"/></svg></button><button id="n-sig" class="redondo" aria-label="Nivel siguiente"><svg viewBox="0 0 24 24"><path d="M9 4L17 12L9 20"/></svg></button>
+</section>
+
+<section id="taller" class="pant" hidden aria-label="Taller"><div class="hoja">
+  <header><button id="t-atras" class="redondo" aria-label="Volver al inicio"><svg viewBox="0 0 24 24"><path d="M15 4L7 12L15 20"/></svg></button><h2>Taller</h2></header>
+  <div id="t-formas" aria-hidden="true"></div>
+  <h3>Personaje</h3><div id="t-caras"></div><p id="t-nota" role="status"></p>
+  <h3>Color del cuerpo</h3><div id="t-c1" class="colores"></div>
+  <h3>Color de la luz</h3><div id="t-c2" class="colores"></div>
+</div></section>
+
+<section id="editor" class="pant" hidden aria-label="Editor de niveles"></section>
+
+<div id="hud" hidden>
+  <div id="h-barra"><i></i></div><output id="h-pc">0 %</output>
+  <button id="h-pausa" class="redondo" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M8 5V19M16 5V19"/></svg></button>
+  <div id="h-practica" hidden><button id="h-pon">Poner punto <kbd>Z</kbd></button><button id="h-quita">Quitar punto <kbd>X</kbd></button></div>
+  <div id="h-robot" hidden><i id="h-boton"></i><span>Juega el robot</span><button id="h-salir">Salir</button></div>
+</div>
+<p id="aviso" role="status" hidden></p>
+
+<div id="pausa" class="velo" hidden><div class="caja"><h2>Pausa</h2><p id="p-que"></p><button id="p-sigue" class="p">Seguir</button><button id="p-rei">Empezar de nuevo</button><button id="p-prac"></button><button id="p-aj">Ajustes</button><button id="p-sale">Salir del nivel</button></div></div>
+<div id="fin" class="velo" hidden><div class="caja"><h2 id="f-t"></h2><p id="f-x"></p><div id="f-mon"></div><dl id="f-d"></dl><button id="f-sig" class="p"></button><button id="f-otra">Jugar otra vez</button><button id="f-niv">Ver los niveles</button></div></div>
+<div id="ajustes" class="velo" hidden><div class="caja ancha"><h2>Ajustes</h2>
+  <label>Música <input type="range" id="a-musica" min="0" max="1" step=".05"></label>
+  <label>Efectos <input type="range" id="a-efectos" min="0" max="1" step=".05"></label>
+  <label>Retraso del sonido <span class="par"><input type="range" id="a-ajuste" min="-150" max="350" step="5"><output id="a-ms"></output></span></label>
+  <div class="fila"><p>Si con auriculares inalámbricos la música va por detrás, mídelo.</p><button id="a-mide">Medir el retraso</button></div>
+  <label>Menos destellos y temblores <input type="checkbox" id="a-calma"></label>
+  <label>Poner puntos de control solos en la práctica <input type="checkbox" id="a-auto"></label>
+  <label>Ver el porcentaje <input type="checkbox" id="a-pc"></label>
+  <label>Calidad del dibujo <select id="a-cal"><option value="auto">Automática</option><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja</option></select></label>
+  <div class="fila"><button id="a-llena" hidden>Pantalla completa</button><button id="a-listo" class="p">Listo</button></div>
+</div></div>
+<div id="medir" class="velo" hidden><div class="caja"><h2>Medir el retraso</h2><p>Escucha los golpes y toca el botón a la vez que suenan, diez veces.</p><button id="m-toca" class="p grande">Toca aquí</button><p id="m-dice" role="status"></p><button id="m-sale">Cancelar</button></div></div>
+
+<script src="nucleo.js"></script><script src="niveles.js"></script>
+<script src="niveles/n1.js"></script>
+<script src="pintor.js"></script><script src="escena.js"></script>
+<script src="fondos/n1.js"></script>
+<script src="sonido.js"></script><script src="juego.js"></script><script src="menu.js"></script><script src="editor.js"></script>
+</body></html>
