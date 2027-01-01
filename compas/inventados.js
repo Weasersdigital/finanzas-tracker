@@ -11,7 +11,7 @@ const X = {
   def: null, receta: null, haciendo: 0, get esHoy() { return X.receta?.n !== undefined; }, dia, semanaDe, SEMANA,
   // prepara un nivel. Devuelve false si mientras tanto se ha pedido otro
   async pon(r) {
-    const yo = ++X.haciendo, antes = X.def; X.receta = r; X.def = null; X.avisa(); let d = null; try { const C = await Sonido.ficha(r.c); for (let i = 0; !d && i < 4 && X.haciendo === yo; i++) { d = await Generador.poco(r.s + i, C, { dureza: r.k, arte: r.a, id: r.id, otra: i ? undefined : r.o }, () => X.haciendo === yo); } } catch (e) { console.warn(e); }
+    const yo = ++X.haciendo, antes = X.def; X.receta = r; X.def = null; X.avisa(); let d = null; try { const C = await Sonido.ficha(r.c); for (let i = 0; !d && i < 4 && X.haciendo === yo; i++) { d = await Generador.poco(r.s + i, C, { dureza: r.k, arte: r.a, id: r.id, otra: i ? undefined : r.o, vale: i > 2 }, () => X.haciendo === yo); } } catch (e) { console.warn(e); }
     if (X.haciendo !== yo) return false; X.haciendo = 0; if (antes && antes.id !== r.id) Juego.olvida(antes.id); X.def = d; if (d && r.n === undefined) { D.inventado = { ...r, o: d.otra }; Juego.guarda(); } X.avisa(); return !!d;
   },
   hoy: () => X.pon(recetaDe(dia())), otro: k => X.pon(azar(k ?? X.receta?.k ?? 1, X.receta)), otraVez: () => X.pon(X.receta || recetaDe(dia())), // si no ha salido (sin conexión, por ejemplo), se intenta el mismo

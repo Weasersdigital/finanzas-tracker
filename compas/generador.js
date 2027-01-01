@@ -5,13 +5,13 @@
 (() => {
 const { PASOS, DT, clona, paso, crea } = Nucleo, { dado } = Gente, lim = (v, a, b) => v < a ? a : v > b ? b : v, mezcla = (h, v) => Math.imul(h ^ v + 0x9E37, 16777619) >>> 0;
 // por dificultad, de 0 a 4. vel: [parte tranquila, estrofa, golpe]. ms: margen de cada toque. hueco: aire de la onda. aire: el de la nave y el platillo.
-// min: tiempos entre toques. pin: pinchos seguidos. cruel: parte de la gente (con 25 ms de error) que puede morir en una frase
+// min: tiempos entre toques. pin: pinchos seguidos. cruel: parte de la gente (con 25 ms de error) que puede morir en una frase. acaba: la que, como poco, debe llegar al final
 const DUREZA = [
-  { lados: 3, vel: [4, 4, 4], ms: 150, hueco: 2.4, aire: 2.4, min: 1, pin: 1, cruel: .01, formas: ['cubo', 'nave', 'bola'] },
-  { lados: 4, vel: [4, 4, 5], ms: 105, hueco: 2, aire: 2, min: .75, pin: 2, cruel: .08, formas: ['cubo', 'nave', 'bola', 'platillo'] },
-  { lados: 5, vel: [4, 5, 5], ms: 80, hueco: 1.65, aire: 1.75, min: .5, pin: 2, cruel: .15, formas: ['cubo', 'nave', 'bola', 'platillo', 'onda'] },
-  { lados: 6, vel: [5, 5, 6], ms: 62, hueco: 1.35, aire: 1.5, min: .5, pin: 3, cruel: .22, formas: ['cubo', 'nave', 'bola', 'platillo', 'onda', 'rayo'] },
-  { lados: 8, vel: [5, 6, 6], ms: 50, hueco: 1.15, aire: 1.35, min: .5, pin: 3, cruel: .3, formas: ['cubo', 'nave', 'bola', 'platillo', 'onda', 'rayo'] }
+  { lados: 3, vel: [4, 4, 4], ms: 150, hueco: 2.4, aire: 2.4, min: 1, pin: 1, cruel: .01, acaba: .9, formas: ['cubo', 'nave', 'bola'] },
+  { lados: 4, vel: [4, 4, 5], ms: 105, hueco: 2, aire: 2, min: .75, pin: 2, cruel: .08, acaba: .78, formas: ['cubo', 'nave', 'bola', 'platillo'] },
+  { lados: 5, vel: [4, 5, 5], ms: 80, hueco: 1.65, aire: 1.75, min: .5, pin: 2, cruel: .15, acaba: .55, formas: ['cubo', 'nave', 'bola', 'platillo', 'onda'] },
+  { lados: 6, vel: [5, 5, 6], ms: 62, hueco: 1.35, aire: 1.5, min: .5, pin: 3, cruel: .22, acaba: .28, formas: ['cubo', 'nave', 'bola', 'platillo', 'onda', 'rayo'] },
+  { lados: 8, vel: [5, 6, 6], ms: 50, hueco: 1.15, aire: 1.35, min: .5, pin: 3, cruel: .3, acaba: .08, formas: ['cubo', 'nave', 'bola', 'platillo', 'onda', 'rayo'] }
 ];
 const BANDA = { nave: [0, 10], onda: [0, 10], platillo: [0, 9], bola: [0, 4], rayo: [0, 5] }, INV = 9, G2 = 17.6, VUELA = new Set(['nave', 'platillo', 'onda']);
 const PAUSA = Symbol('pausa'), vuelo = (v, h) => (v + Math.sqrt(Math.max(0, v * v - 2 * G2 * h))) / G2; // tiempos que se tarda en caer h casillas más arriba de donde se salta
@@ -47,12 +47,14 @@ function* inventa(semilla, C, o = {}) {
 
   const hace = N => {
     const nv = N.nv, { x } = N, T = nv.toques, toca = (a, z) => { T.push([a, z ?? a + .2]); };
+    // un tramo que se ha rehecho ya unas cuantas veces y sigue siendo cruel va cediendo: de 0 a 1
+    const cede = t => { let s = 0; for (let f = frase(t.b); f * 4 < t.z - .1; f++) s += otra[f] || 0; return lim((s - 3) / 6, 0, 1); };
     // ponen las cosas del derecho o, si se juega por el techo, del revés
     const pone = inv => !inv ? { bl: N.bloque, pi: N.pincho, ar: N.aro, tr: N.tramp, si: N.sierra } : { bl: (x, y, w, h) => N.bloque(x, INV - y - h, w, h), pi: (x, y, n) => N.pincho(x, INV - y, n, { r: 2 }), ar: (x, y, q) => N.aro(x, INV - y, q), tr: (x, y, q) => N.tramp(x, INV - y, q, { r: 2 }), si: (x, y, s) => N.sierra(x, INV - y, s) };
 
     // ---- cubo: suelo con pinchos, escalones, islas sobre un foso, cadenas de aros y trampolines
     const cubo = (t, ult, ant) => {
-      const P = pone(t.inv), tope = t.inv ? 3 : 6; let pl = { b: t.b - 1, h: 0, suelo: true }, listo = !t.b ? 3.4 : t.b + (ant && VUELA.has(ant.forma) || t.inv || ant?.inv ? .8 : .45), modo = '', fr = -1, az = suerte(t.b), rep = 0, prev = .5, hoyo = null; const E = notas(listo, t.z), fuera = ult ? fin - 1.2 : t.z - 1.9;
+      const P = pone(t.inv), tope = t.inv ? 3 : 6; let pl = { b: t.b - 1, h: 0, suelo: true }, listo = !t.b ? 3.4 : t.b + (ant && VUELA.has(ant.forma) || t.inv || ant?.inv ? .8 : .45), modo = '', fr = -1, az = suerte(t.b), rep = 0, prev = .5, hoyo = null; const pines = Math.max(1, D.pin - (cede(t) > .5)); const E = notas(listo, t.z), fuera = ult ? fin - 1.2 : t.z - 1.9;
       const cierra = z => { const a = x(pl.b); if (!pl.suelo) P.bl(a, pl.isla ? pl.h - 1 : 0, z - a, pl.isla ? 1 : pl.h); }, llena = z => { if (hoyo !== null && z - hoyo > 1.2) { const n = Math.floor(z - hoyo); P.pi(hoyo + (z - hoyo - n) / 2, 0, n); } hoyo = null; };
       const pisa = (cae, h, isla) => { pl = { b: cae - .12, h, isla: isla && h > 1, suelo: !h }; if (!pl.isla) llena(x(pl.b) - .1); listo = cae + .02; };
       const MODOS = ['suelo', 'sube', 'islas', 'islas', 'aros', 'tramp']; if (k > 1) MODOS.push('aros', 'islas', 'suelo'); if (k > 0 && t.golpe) MODOS.push('aros', 'tramp');
@@ -70,7 +72,7 @@ function* inventa(semilla, C, o = {}) {
         let dh = modo === 'suelo' ? pl.h && az() < .5 ? -1 : 0 : modo === 'sube' ? 1 : d > .04 ? 1 : d < -.25 && pl.h > 3 ? -2 : d < -.04 ? -1 : az() < .5 ? 1 : 0; const isla = modo !== 'suelo' && modo !== 'sube'; if (isla && pl.h + dh < 2) dh = pl.h < 2 ? 1 : 0; if (pl.h + dh > tope) dh = -1; if (pl.h + dh < 0) dh = 0;
         const h = pl.h + dh, cae = b + vuelo(8.8, dh); toca(b);
         if (!isla && !dh && !pl.isla) { // mismo suelo: pinchos o media sierra en medio del salto
-          const n = Math.min(D.pin, vb >= 6 ? 3 : vb >= 5 ? k > 2 ? 3 : 2 : k > 1 && az() < .5 ? 2 : 1), m = x(b) + vb * .5; if (k > 0 && n > 1 && az() < .3) P.si(m, pl.h, n > 2 ? 1.3 : 1); else P.pi(m - n / 2, pl.h, n); listo = cae + .02; if (!pl.suelo) pl.b = Math.min(pl.b, b); else llena(x(b) - .1);
+          const n = Math.min(pines, vb >= 6 ? 3 : vb >= 5 ? k > 2 ? 3 : 2 : k > 1 && az() < .5 ? 2 : 1), m = x(b) + vb * .5; if (k > 0 && n > 1 && az() < .3) P.si(m, pl.h, n > 2 ? 1.3 : 1); else P.pi(m - n / 2, pl.h, n); listo = cae + .02; if (!pl.suelo) pl.b = Math.min(pl.b, b); else llena(x(b) - .1);
         } else { const z = x(b) + .9; cierra(z); if (isla || pl.isla) hoyo ??= z + .2; else if (dh < 0) P.pi(z + .15, 0, lim(Math.floor(x(cae) - z - 1), 1, D.pin)); pisa(cae, h, isla); }
       }
       const z = ult ? x(fin) + 30 : x(Math.max(listo, Math.min(t.z - 1.5, listo + .6))) + .6; cierra(z); llena(z);
@@ -78,10 +80,10 @@ function* inventa(semilla, C, o = {}) {
 
     // ---- bola y rayo: de lado a lado. Un pincho donde se estaría si no se toca y otro donde se caería por tocar antes de tiempo
     const lados = (t, previo) => {
-      const H = BANDA[t.forma][1], c = t.forma === 'bola' ? .5 : 0, E = notas(t.b + (VUELA.has(previo.forma) || previo.inv ? .9 : .25), t.z - 1.3), min = Math.max(D.min, c + .08), P = []; let lado = 1, ant = t.b - .5, mas = null; for (const b of E) { const az = suerte(b); if (b < ant + min || k < 3 && az() < .12 && b - ant < 1.2) continue; P.push([b, lado]); lado = -lado; ant = b; }
+      const H = BANDA[t.forma][1], c = t.forma === 'bola' ? .5 : 0, E = notas(t.b + (VUELA.has(previo.forma) || previo.inv ? .9 : .25), t.z - 1.3), min = Math.max(D.min, c + .08), mt = mg * (1 + .6 * cede(t)), P = []; let lado = 1, ant = t.b - .5, mas = null; for (const b of E) { const az = suerte(b); if (b < ant + min || k < 3 && az() < .12 && b - ant < 1.2) continue; P.push([b, lado]); lado = -lado; ant = b; }
       P.forEach(([b, s], i) => {
-        const az = suerte(b + .01), sigue = P[i + 1]?.[0] ?? t.z - .6, xa = x(b + mg + (c ? .13 : 0)) + .56, n = 1 + (az() < .5) + (k > 2 && az() < .5), tope = x(sigue + c) - 1.3 - xa, cu = lim(Math.floor(tope), 1, n); toca(b); if (tope > .4) N.pincho(xa - .5, s > 0 ? 0 : H, cu, { r: s > 0 ? 0 : 2 });
-        const desde = mas ?? x(t.b) + 1.5, hasta = x(b - mg * 1.2 + c * .7) - .56; if (i && hasta - desde > .8 && az() < .8) { const q = Math.max(1, Math.min(2, Math.floor(hasta - desde))); N.pincho(hasta - q + .5, s > 0 ? H : 0, q, { r: s > 0 ? 2 : 0 }); } mas = xa + cu;
+        const az = suerte(b + .01), sigue = P[i + 1]?.[0] ?? t.z - .6, xa = x(b + mt + (c ? .13 : 0)) + .56, n = 1 + (az() < .5) + (k > 2 && az() < .5), tope = x(sigue + c) - 1.3 - xa, cu = lim(Math.floor(tope), 1, n); toca(b); if (tope > .4) N.pincho(xa - .5, s > 0 ? 0 : H, cu, { r: s > 0 ? 0 : 2 });
+        const desde = mas ?? x(t.b) + 1.5, hasta = x(b - mt * 1.2 + c * .7) - .56; if (i && hasta - desde > .8 && az() < .8) { const q = Math.max(1, Math.min(2, Math.floor(hasta - desde))); N.pincho(hasta - q + .5, s > 0 ? H : 0, q, { r: s > 0 ? 2 : 0 }); } mas = xa + cu;
         const a = b + c, r = sigue - a; if (r > .6 && t.forma === 'bola' && az() < .3) N.sierra(x(a + r / 2), H / 2, .9); // una sierra en medio mientras se rueda
       });
     };
@@ -95,7 +97,7 @@ function* inventa(semilla, C, o = {}) {
     };
     const linea = W => b => { let i = 1; while (i < W.length - 1 && W[i][0] < b) i++; const p = W[i - 1], q = W[i], s = lim((b - p[0]) / (q[0] - p[0] || 1), 0, 1); return p[1] + (q[1] - p[1]) * s * s * (3 - 2 * s); }; // sin senos ni cosenos: así sale idéntico en todos los navegadores
     const obstaculo = (t, b, s) => { // s: 1, estás arriba y cuelga algo del techo; -1, al revés
-      const [y0, y1] = BANDA[t.forma], az = suerte(b), ys = [-.22, 0, .22].map(d => N.y(b + d)), X = Math.round(x(b)) - 1, doble = k > 1 && az() < .5, alto = Math.max(...ys) + D.aire, bajo = Math.min(...ys) - D.aire, sierra = k > 0 && az() < .3, pin = az() < .5;
+      const [y0, y1] = BANDA[t.forma], aire = D.aire + .6 * cede(t), az = suerte(b), ys = [-.22, 0, .22].map(d => N.y(b + d)), X = Math.round(x(b)) - 1, doble = k > 1 && az() < .5, alto = Math.max(...ys) + aire, bajo = Math.min(...ys) - aire, sierra = k > 0 && az() < .3, pin = az() < .5;
       if ((s > 0 || doble) && alto < y1 - .6) { const h = Math.ceil(alto * 2) / 2; if (sierra) N.sierra(x(b), alto + 1.25, 1.4); else if (pin && y1 - h > 2.4) { N.bloque(X, h + 1, 2, y1 - h - 1); N.pincho(X, h + 1, 2, { r: 2 }); } else N.bloque(X, h, 2, y1 - h); }
       if ((s < 0 || doble) && bajo > y0 + .6) { const h = Math.floor(bajo * 2) / 2; if (sierra) N.sierra(x(b), bajo - 1.25, 1.4); else if (pin && h - y0 > 2) { N.bloque(X, y0, 2, h - 1 - y0); N.pincho(X, h - 1, 2); } else N.bloque(X, y0, 2, h - y0); }
     };
@@ -104,17 +106,17 @@ function* inventa(semilla, C, o = {}) {
       let sube = 1; for (let b = Math.ceil(a) + 2; b < z;) { const az = suerte(b), u = .5 * tono(b) + .5 * az(); if (!t.gira || Math.abs(b - medio - .5) > .9) { W.push([b, lim(sube > 0 ? y0 + 5.6 + u * (y1 - y0 - 7.8) : y0 + 2 + u * 2.4, y0 + 1.8, y1 - 1.8), sube]); sube = -sube; } b += az() < .6 ? 2 : 1.5; }
       const partes = t.gira ? [[a, medio], [medio, z]] : [[a, z]]; for (const [p, q] of partes) { if (p === medio && t.gira) N.grav(medio, -1); const V = [[p, N.y(p)], ...W.filter(w => w[0] > p && w[0] < q), [q, (y0 + y1) / 2 - (t.gira ? 0 : 1)]]; sigueLinea(t, p, q, linea(V), V.map(w => w[0] + ':' + w[1].toFixed(2)).join(), puede); N.y(q); }
       const hasta = t.tunel ? medio : z; for (let i = 0; i < W.length; i++) { const [b, , s] = W[i], g = W[i + 1]; if (b > hasta) break; obstaculo(t, b, s); if (!g || g[0] > hasta) continue; const m = (b + g[0]) / 2, az = suerte(m + .003); if (az() < .5) { const y = N.y(m), arr = y < (y0 + y1) / 2, q = arr ? y1 : y0, cerca = Math.min(...[-.45, -.25, 0, .25, .45].map(d => Math.abs(q - N.y(m + d)))); if (cerca > D.aire + 1.2) N.pincho(Math.round(x(m)) - 1, q, 2, { r: arr ? 2 : 0 }); } }
-      if (t.tunel) N.tunel(medio + .5, z - .5, { holgura: b => D.aire - .15 + Math.max(0, 1 - (b - medio - .5) / 1.5) * 1.5, paso: 2 });
+      if (t.tunel) N.tunel(medio + .5, z - .5, { holgura: b => D.aire + .5 * cede(t) - .15 + Math.max(0, 1 - (b - medio - .5) / 1.5) * 1.5, paso: 2 });
     };
     // con gemelo: los dos rodean por lados contrarios lo que hay en el centro, y entre medias los juntan las paredes
     const gemelos = t => {
-      const [y0, y1] = BANDA.nave, c = (y0 + y1) / 2, a = t.b, z = t.z - .6, W = [], V = [[a, N.y(a)], [a + 1.5, c]], cada = k > 2 ? 2 : 3; let s = 1; N.gemelo(t.b - .25, 1); for (let b = Math.ceil(a) + 3; b < z - .4; b += cada) { const az = suerte(b), of = D.aire + .8 + (cada < 3 ? .4 : .7) * az(); W.push([b, of]); V.push([b, c + s * of]); if (b + cada / 2 < z) V.push([b + cada / 2, c]); s = -s; } V.push([z, c]); sigueLinea(t, a, z, linea(V), V.map(w => w[0] + ':' + w[1].toFixed(2)).join(), null); N.y(z);
-      for (const [b] of W) { const az = suerte(b + .004), sep = Math.min(...[-.2, 0, .2].map(d => Math.abs(N.y(b + d) - c))), r = sep - D.aire + .55; if (r > .5) { if (az() < .6) N.sierra(x(b), c, Math.min(1.9, r + .3)); else { const q = Math.min(1.5, Math.floor(r * 2) / 2); N.bloque(x(b) - 1, c - q, 2, q * 2); } } const m = b + cada / 2; if (m < z - .3 && az() < .75) { const e = Math.max(...[-.2, 0, .2].map(d => Math.abs(N.y(m + d) - c))) + D.aire + (cada < 3 ? .75 : .2), h = Math.floor((c - y0 - e) * 2) / 2; if (h > .4) { N.bloque(x(m) - 1, y0, 2, h); N.bloque(x(m) - 1, y1 - h, 2, h); } } }
+      const [y0, y1] = BANDA.nave, c = (y0 + y1) / 2, a = t.b, z = t.z - .6, W = [], V = [[a, N.y(a)], [a + 1.5, c]], ce = cede(t), aire = D.aire + .4 * ce, cada = k > 2 && ce < .3 ? 2 : 3; let s = 1; N.gemelo(t.b - .25, 1); for (let b = Math.ceil(a) + 3; b < z - .4; b += cada) { const az = suerte(b), of = aire + .8 + (cada < 3 ? .4 : .7) * az(); W.push([b, of]); V.push([b, c + s * of]); if (b + cada / 2 < z) V.push([b + cada / 2, c]); s = -s; } V.push([z, c]); sigueLinea(t, a, z, linea(V), V.map(w => w[0] + ':' + w[1].toFixed(2)).join(), null); N.y(z);
+      for (const [b] of W) { const az = suerte(b + .004), sep = Math.min(...[-.2, 0, .2].map(d => Math.abs(N.y(b + d) - c))), r = sep - aire + .55; if (r > .5) { if (az() < .6) N.sierra(x(b), c, Math.min(1.9, r + .3)); else { const q = Math.min(1.5, Math.floor(r * 2) / 2); N.bloque(x(b) - 1, c - q, 2, q * 2); } } const m = b + cada / 2; if (m < z - .3 && az() < .75) { const e = Math.max(...[-.2, 0, .2].map(d => Math.abs(N.y(m + d) - c))) + aire + (cada < 3 ? .75 : .2), h = Math.floor((c - y0 - e) * 2) / 2; if (h > .4) { N.bloque(x(m) - 1, y0, 2, h); N.bloque(x(m) - 1, y1 - h, 2, h); } } }
     };
     const onda = t => {
       const [y0, y1] = BANDA.onda, v = t.v, E = notas(t.b, t.z - .8), G = []; let y = N.y(t.b), arriba = false, ant = t.b, des = 0;
       E.forEach((b, i) => { const sig = E[i + 1] ?? t.z - .8; if (b - ant < .36 && i) return; const g = arriba ? 1 : -1, yb = Math.max(.2, y + g * (b - ant) * v), yk = yb + g * (sig - b) * v, az = suerte(b); y = yb; ant = b; if (arriba ? yk > y1 - 1.3 || az() < .6 : yk < y0 + 1.1 || az() < .6) { arriba = !arriba; if (arriba) des = b; else G.push([des, b]); } });
-      if (arriba) G.push([des, t.z - .8]); for (const q of G) toca(q[0], q[1]); N.pasillo(t.b + 1, t.z - .7, { hueco: b => D.hueco + Math.max(0, 1 - (b - t.b - 1) / 2) * 1.5 });
+      if (arriba) G.push([des, t.z - .8]); for (const q of G) toca(q[0], q[1]); N.pasillo(t.b + 1, t.z - .7, { hueco: b => D.hueco + .5 * cede(t) + Math.max(0, 1 - (b - t.b - 1) / 2) * 1.5 });
     };
 
     L.forEach((t, i) => {
@@ -128,7 +130,8 @@ function* inventa(semilla, C, o = {}) {
   function* examen(nv) {
     const m = crea(nv), p = Niveles.boton(nv.toques), F = []; while (!m.s.muerto && !m.s.fin) { const b = m.s.n * DT; if (F.length < L.length && b >= L[F.length].b - 1.5 - 1e-9) F.push(clona(m)); paso(m, p(b)); m.s.ev.length = 0; } if (m.s.muerto) return [[frase(m.s.n * DT), 9]];
     const N = 14, llega = {}, cae = {}; for (const [i, t] of L.entries()) { for (let j = 0; j < N; j++) { const q = Gente.juega(nv, 25, { m: clona(F[i]), hasta: Math.min(t.z + .5, fin) * PASOS, az: dado(j * 131 + i) }), f = frase(q.s.n * DT); for (let g = frase(t.b); g <= Math.min(f, frase(t.z - .1)); g++) llega[g] = (llega[g] || 0) + 1; if (q.s.muerto) cae[f] = (cae[f] || 0) + 1; } yield; }
-    return Object.entries(cae).map(([f, n]) => [+f, n / Math.max(4, llega[f] || N)]).filter(q => q[1] > D.cruel);
+    const T = Object.entries(cae).map(([f, n]) => [+f, n / Math.max(4, llega[f] || N)]), mal = T.filter(q => q[1] > D.cruel); if (mal.length) return mal;
+    return T.reduce((s, q) => s * (1 - q[1]), 1) < D.acaba ? T.sort((p, q) => q[1] - p[1]).slice(0, 2) : []; // ninguna es cruel, pero entre todas casi no dejan acabar a nadie: se rehacen las dos peores
   }
   // buscar las líneas de vuelo es lo que más tarda: cuando se va a ratos, se hace una por pasada y se vuelve a empezar con ella ya hecha
   function* compila() { for (;;) { cupo = o.aratos ? 1 : 1e9; try { return Niveles.compila({ ...def, sinAdorno: true }); } catch (e) { if (e !== PAUSA) throw e; yield; } } }
@@ -136,9 +139,10 @@ function* inventa(semilla, C, o = {}) {
   const rehaz = f => { otra[f] = (otra[f] || 0) + 1; }; let mejor = null, vueltas = 0, fallos = 0, examenes = 0;
   for (; vueltas < 60; vueltas++) {
     const nv = yield* compila(); yield; if (nv.fallo) { const f = frase(nv.fallo.b); rehaz(fallos++ % 3 === 2 ? Math.max(0, f - 1) : f); continue; }
-    const mal = yield* examen(nv), peso = mal.reduce((s, q) => s + q[1], 0); if (!mejor || peso < mejor.peso) mejor = { peso, otra: { ...otra } }; if (!mal.length || ++examenes > 12) break; for (const [f] of mal) rehaz(f);
+    const mal = yield* examen(nv), peso = mal.reduce((s, q) => s + q[1], 0); if (!mejor || peso < mejor.peso) mejor = { peso, peor: Math.max(0, ...mal.map(q => q[1])), otra: { ...otra } }; if (!mal.length || ++examenes > 12) break; for (const [f] of mal) rehaz(f);
   }
-  if (!mejor || mejor.peso >= 9) return null; for (const f in otra) delete otra[f]; Object.assign(otra, mejor.otra); def.tramos = L; def.vueltas = vueltas; def.peso = mejor.peso; def.otra = { ...otra }; return def;
+  if (!mejor || mejor.peso >= 9 || !o.vale && mejor.peor > Math.max(.4, D.cruel * 1.5)) return null; // no ha habido manera: mejor otra semilla
+  for (const f in otra) delete otra[f]; Object.assign(otra, mejor.otra); def.tramos = L; def.vueltas = vueltas; def.peso = mejor.peso; def.otra = { ...otra }; return def;
 }
 const FIGURAS = ['Arista', 'Ápice', 'Mediana', 'Secante', 'Cuerda', 'Lúnula', 'Espiral', 'Rombo', 'Prisma', 'Toro', 'Hélice', 'Cono', 'Elipse', 'Parábola', 'Hipérbola', 'Cicloide', 'Cardioide', 'Astroide', 'Lemniscata', 'Catenaria', 'Evoluta', 'Trébol', 'Nefroide', 'Trapecio', 'Tetraedro', 'Icosaedro', 'Radián', 'Cateto', 'Apotema', 'Sagita'], nombre = s => `${FIGURAS[mezcla(s, 77) % FIGURAS.length]} ${mezcla(s, 5) % 900 + 100}`;
 const nivel = (s, C, o) => { const g = inventa(s, C, o); for (;;) { const r = g.next(); if (r.done) return r.value; } };
