@@ -74,7 +74,7 @@ function avanza(b) {
 }
 function suena([k, y, v], b) { if (G.demo) return; if (k === 'aro' || k === 'tramp') Sonido.efecto(k, b, v); else if (k === 'moneda' || k === 'forma' || k === 'grav' || k === 'mini' || k === 'rayo') Sonido.efecto(k, b); else if (k === 'muere') { Sonido.efecto('muere', b); } else if (k === 'fin') Sonido.efecto('fin', b); }
 function murio() { const b = G.m.s.n * DT, f = lim(b / G.nv.fin, 0, 1); G.est = 'muerto'; G.t = 0; G.pc = f; Sonido.cae(); G.sonando = false; if (!G.robot) cuenta(f, false); avisa('muere', G, f); }
-function gano() { G.est = 'fin'; G.t = 0; if (!G.robot) cuenta(1, true); avisa('gana', G); }
+function gano() { if (G.gp && G.graba.length) G.graba.at(-1)[1] = +(G.m.s.n * DT).toFixed(3); G.est = 'fin'; G.t = 0; if (!G.robot) cuenta(1, true); avisa('gana', G); }
 // guarda el intento. Las monedas solo cuentan si se llega al final sin práctica
 function cuenta(f, todo) { if (G.def.propio && G.modo === 'prueba') { if (todo) G.superado = true; return; } const r = marca(G.nv.id), pr = G.modo === 'practica', k = pr ? 'p' : 'n'; G.antes = r[k]; G.record = f > r[k] + .0005; if (G.record) r[k] = f; if (!pr) r.int++; if (!todo) { D.golpes = (D.golpes || 0) + 1; if (!pr && f >= .9) D.casi = 1; } r.toq += G.m.s.toques; G.toques += G.m.s.toques; G.monNuevas = []; if (todo && !pr && !G.desde) { G.m.s.monedas.forEach((v, i) => { if (v && !r.mon[i]) { r.mon[i] = 1; G.monNuevas.push(i); } }); G.primera = !r.hecho; if (G.primera) r.en = r.int; r.hecho = true; } guarda(); }
 
