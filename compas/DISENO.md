@@ -45,8 +45,15 @@ La dificultad se cuenta en lados: un triángulo es lo más fácil y un círculo,
 - `pintor.js`: el dibujo con WebGL. `escena.js`: qué se dibuja en cada cuadro. `fondos/`: el mundo de cada nivel.
 - `juego.js`: la partida (reloj, botón, práctica, guardar). `menu.js`: las pantallas. `editor.js`: crear niveles.
 - `sonido.js` y `musica/`: canciones grabadas (`.mp3`) y sus golpes (`.json`).
-- `herramientas/`: el sintetizador propio, las partituras de las canciones y `dias.js`, que prepara el calendario.
-- `pruebas/`: robots que juegan los niveles.
+- `herramientas/`: el sintetizador propio (`sinte.js`), las partituras de las canciones, `graba.js` y `mide.js` para grabarlas y medirlas, `piloto.js` para escribir vuelos, `dias.js`, que prepara el calendario, y `video.js`, que graba en vídeo al robot jugando un trozo con su canción.
+- `pruebas/`: robots que juegan los niveles y un navegador que recorre el juego.
+
+## Comprobar que todo sigue bien
+- `node pruebas/todo.js`: las reglas, y de cada nivel que la partitura llega, que las monedas se alcanzan, que nada se rompe tocando al azar y que sus archivos existen.
+- `node pruebas/pantallas.js`: abre el juego en un navegador y lo recorre con ratón, teclado, dedos y mando: entrar, ganar, practicar, el nivel de hoy, el taller, los ajustes, datos guardados rotos, sin canción, cambiar de pestaña, perder la tarjeta gráfica y nueve pantallas en siete tamaños.
+- `node pruebas/sincronia.js`: los golpes de cada canción suenan cuando el juego los espera.
+- `node pruebas/coste.js` y `node pruebas/cpu.js`: lo que cuesta dibujar cada mundo.
+- `RAIZ=carpeta` en las que abren el navegador prueba una copia, por ejemplo la que se va a entregar.
 
 ## El taller
 Personajes (`CARAS` en `escena.js`), estelas y choques (`estela`, `polvora`) se eligen en el taller. Cada uno tiene su condición en `menu.js` (`CARA`, `ESTELA`, `CHOQUE`): monedas, niveles, intentos, saltos, práctica, niveles del día. Lo que se acaba de conseguir se avisa al chocar o al terminar un nivel. Las estelas marcan la canción: «Puntos» y «Figuras» dejan una señal en cada trozo de tiempo y «Pulso» engorda con el bombo. En forma de onda la línea se pinta siempre, porque es la que enseña el camino.
