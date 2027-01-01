@@ -18,6 +18,7 @@ uniform float energia;  // fuerza de la canción ahora mismo, de 0 a 1
 uniform float avance;   // parte del nivel recorrida, de 0 a 1
 uniform float calma;    // 1 si quien juega ha pedido menos destellos
 uniform vec2 cam;       // centro de la cámara en casillas
+uniform float techo;    // altura en pantalla del techo del tramo, medida como «suelo»; 1.2 si no hay techo
 uniform float giro;     // giro de la cámara, en radianes: el fondo no gira solo; puede girar con rota(giro) o con una parte
 uniform vec3 cielo, cielo2, forma, forma2, luz, bloque, bloque2, borde, piso, piso2, linea, peligro, peligro2, acento; // paleta
 uniform float anim[8];  // valores que anima el nivel (def.anima)
@@ -127,8 +128,8 @@ function crea(lienzo) {
     fig(t, x, y, hw, hh, rot, p0, p1, c, ca, b, ba, g, r, f, s) { if (n === cap) { const d = new Float32Array((cap *= 2) * TAM); d.set(dat); dat = d; } let i = n++ * TAM; dat[i++] = x; dat[i++] = y; dat[i++] = hw; dat[i++] = hh; dat[i++] = rot; dat[i++] = t; dat[i++] = p0; dat[i++] = p1; dat[i++] = c[0]; dat[i++] = c[1]; dat[i++] = c[2]; dat[i++] = ca; dat[i++] = b[0]; dat[i++] = b[1]; dat[i++] = b[2]; dat[i++] = ba; dat[i++] = g; dat[i++] = r; dat[i++] = f; dat[i] = s; },
     // pinta: E = { estilo, cam: {x, y, px (píxeles por casilla), rot}, mus: {tiempo, bombo, caja, ...}, pal, ySuelo, yTecho, anima: [8], fx: {...} }, destino opcional para miniaturas
     pinta(E) {
-      const S = estilos[E.estilo], esp = E.cam.px * (cal.px || 1) * cal.esc, k = 2 * esp, vx = k / W, vy = k / H, c = Math.cos(E.cam.rot), s = Math.sin(E.cam.rot), fx = E.fx, M = E.mus, suelo = .5 + (E.ySuelo - E.cam.y) * vy * .5;
-      const globales = u => { for (const q of ['tiempo', 'bombo', 'caja', 'pulso', 'nota', 'energia', 'avance', 'calma']) if (u[q]) gl.uniform1f(u[q], M[q] || 0); if (u.cam) gl.uniform2f(u.cam, E.cam.x, E.cam.y); if (u.giro) gl.uniform1f(u.giro, E.cam.rot); for (const q of PAL) if (u[q]) gl.uniform3fv(u[q], E.pal[q]); if (u.anim) gl.uniform1fv(u.anim, E.anima); };
+      const S = estilos[E.estilo], esp = E.cam.px * (cal.px || 1) * cal.esc, k = 2 * esp, vx = k / W, vy = k / H, c = Math.cos(E.cam.rot), s = Math.sin(E.cam.rot), fx = E.fx, M = E.mus, suelo = .5 + (E.ySuelo - E.cam.y) * vy * .5, techo = Math.min(1.2, .5 + ((E.yTecho ?? 1e9) - E.cam.y) * vy * .5);
+      const globales = u => { for (const q of ['tiempo', 'bombo', 'caja', 'pulso', 'nota', 'energia', 'avance', 'calma']) if (u[q]) gl.uniform1f(u[q], M[q] || 0); if (u.cam) gl.uniform2f(u.cam, E.cam.x, E.cam.y); if (u.giro) gl.uniform1f(u.giro, E.cam.rot); if (u.techo) gl.uniform1f(u.techo, techo); for (const q of PAL) if (u[q]) gl.uniform3fv(u[q], E.pal[q]); if (u.anim) gl.uniform1fv(u.anim, E.anima); };
       gl.disable(gl.BLEND); gl.bindVertexArray(vq); gl.bindFramebuffer(gl.FRAMEBUFFER, ef.b); gl.viewport(0, 0, ef.w, ef.h); let u = usa(S.f); globales(u); gl.uniform2f(u.res, ef.w, ef.h); if (u.ySuelo) gl.uniform1f(u.ySuelo, suelo); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.bindFramebuffer(gl.FRAMEBUFFER, es.b); gl.viewport(0, 0, W, H); u = usa(sube); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, ef.t); gl.uniform1i(u.tex, 0); { const q = cal.fondo < .5 ? .58 : .3; gl.uniform2f(u.paso, q / ef.w, q / ef.h); } gl.uniform1f(u.peso, 1 / esc); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); if (esc !== 1) for (let i = 0; i < n * TAM; i += TAM) for (const j of [8, 9, 10, 12, 13, 14]) dat[i + j] /= esc;
