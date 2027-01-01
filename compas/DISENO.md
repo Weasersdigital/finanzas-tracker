@@ -50,7 +50,7 @@ La dificultad se cuenta en lados: un triángulo es lo más fácil y un círculo,
 
 ## Comprobar que todo sigue bien
 - `node pruebas/todo.js`: las reglas, y de cada nivel que la partitura llega, que las monedas se alcanzan, que nada se rompe tocando al azar y que sus archivos existen.
-- `node pruebas/pantallas.js`: abre el juego en un navegador y lo recorre con ratón, teclado, dedos y mando: entrar, ganar, practicar, el nivel de hoy, el taller, los ajustes, datos guardados rotos, sin canción, cambiar de pestaña, perder la tarjeta gráfica y nueve pantallas en siete tamaños.
+- `node pruebas/pantallas.js`: abre el juego en un navegador y lo recorre con ratón, teclado, dedos y mando: entrar, ganar, practicar, el nivel de hoy, el taller, los ajustes, datos guardados rotos, sin canción, cambiar de pestaña, perder la tarjeta gráfica, que una llamada corte el sonido, que el navegador vaya frenado y nueve pantallas en siete tamaños.
 - `node pruebas/sincronia.js`: los golpes de cada canción suenan cuando el juego los espera.
 - `node pruebas/coste.js` y `node pruebas/cpu.js`: lo que cuesta dibujar cada mundo.
 - `RAIZ=carpeta` en las que abren el navegador prueba una copia, por ejemplo la que se va a entregar.
