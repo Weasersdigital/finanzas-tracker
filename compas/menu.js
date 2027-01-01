@@ -34,7 +34,7 @@ function pintaInventado() { // la última pantalla: mientras se compone, y cuand
 if (X) X.avisa = () => { pintaInventado(); if (X.def && pant === 'niveles' && actual === L.length && !abierta()) muestra(X.def); };
 function pintaNiveles() {
   if ($('carril').childElementCount !== N) { $('carril').textContent = ''; $('n-puntos').textContent = ''; for (let i = 0; i < N; i++) pantalla(i); }
-  let tot = 0; L.forEach((d, i) => { tot += marcas($('carril').children[i], d).mon.filter(Boolean).length; }); pintaInventado(); $('n-total').textContent = `${tot} de ${L.length * 3} monedas`;
+  let tot = 0; L.forEach((d, i) => { tot += marcas($('carril').children[i], d).mon.filter(Boolean).length; }); pintaInventado(); $('n-total').innerHTML = `<i></i><span aria-hidden="true">${tot}/${L.length * 3}</span>`; $('n-total').setAttribute('aria-label', `${tot} de ${L.length * 3} monedas`);
 }
 const va = i => { i = Math.max(0, Math.min(N - 1, i)); $('carril').scrollTo({ left: i * $('carril').clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); };
 function elige(i, ya) { if (!ya && i === actual) return; actual = i; [...$('n-puntos').children].forEach((b, k) => b.setAttribute('aria-current', k === i)); $('n-ant').disabled = i === 0; $('n-sig').disabled = i === N - 1; [...$('carril').children].forEach((e, k) => { e.inert = k !== i; }); if (L[i]) muestra(L[i].id); else if (X.def) muestra(X.def); else if (!X.haciendo) X.hoy(); }
