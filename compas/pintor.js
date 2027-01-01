@@ -4,7 +4,8 @@
 // Orden de cada cuadro:  fondo (a menos resolución) → figuras en alto rango → resplandor de lo que pasa de 1 → final.
 // Un color por encima de 1 es luz: resplandece. Por debajo es pintura plana.
 (() => {
-const CAB = '#version 300 es\nprecision highp float;\nprecision highp int;\n';
+// smoothstep con los bordes al revés no está garantizado por la norma: aquí se hace a mano y vale en las dos direcciones
+const CAB = '#version 300 es\nprecision highp float;\nprecision highp int;\n' + ['float', 'vec2', 'vec3'].flatMap(t => [['float', t], ...t === 'float' ? [] : [[t, t]]]).map(([e, t]) => `${t} suavePaso(${e} a, ${e} b, ${t} x){ x = clamp((x - a) / (b - a), 0., 1.); return x * x * (3. - 2. * x); }\n`).join('') + '#define smoothstep suavePaso\n';
 // ---------- ayudas para los fondos y las tramas
 const UTIL = `
 #define PI 3.14159265
