@@ -127,10 +127,12 @@ function personaje(P, x, y, e, g, forma, cara, c1, c2, o = {}) {
   else { const k = o.giro || 0; cuerpo(T.estrella, 0, 0, .62, .62, k, 4, 2.6, c2, .07); cuerpo(T.caja, 0, 0, .28, .28, -k * .5, .05, 0, c1, .05); for (const q of ic) pon(q, .55); }
 }
 
+// ---------- los programas de dibujo de un mundo. Tardan en prepararse, así que se pueden pedir antes de que hagan falta
+function calienta(P, id) { const arte = Niveles.arte[id] || {}, D = Object.keys(arte.anima || {}).map((k, i) => `#define ${k} anim[${i}]\n`).join(''); P.estilo(id, { fondo: arte.fondo && D + arte.fondo, trama: arte.trama && D + arte.trama, piso: arte.piso }); }
+
 // ---------- la escena de un nivel
 function monta(P, nv, cancion) {
-  const arte = Niveles.arte[nv.arte] || {}, late = latidos(cancion || SINMUS), ideal = camino(nv), claves = Object.keys(arte.anima || {}); contornos(nv);
-  P.estilo(nv.arte, { fondo: arte.fondo && claves.map((k, i) => `#define ${k} anim[${i}]\n`).join('') + arte.fondo, trama: arte.trama && claves.map((k, i) => `#define ${k} anim[${i}]\n`).join('') + arte.trama, piso: arte.piso });
+  const arte = Niveles.arte[nv.arte] || {}, late = latidos(cancion || SINMUS), ideal = camino(nv), claves = Object.keys(arte.anima || {}); contornos(nv); calienta(P, nv.arte);
   const pals = {}; for (const [k, p] of Object.entries(arte.paletas || { a: {} })) pals[k] = Object.fromEntries(PAL.map(q => [q, hex(p[q] || PALETA[q])])); const colores = arte.colores || [[0, Object.keys(pals)[0]]], pal = Object.fromEntries(PAL.map(q => [q, [0, 0, 0]]));
   const pinta = b => { let p = pals[colores[0][1]]; for (const q of PAL) for (let j = 0; j < 3; j++) pal[q][j] = p[q][j]; for (let i = 1; i < colores.length && colores[i][0] <= b; i++) { const [t, n, d = .5] = colores[i], u = d > 0 ? suave((b - t) / d) : 1; p = pals[n]; for (const q of PAL) for (let j = 0; j < 3; j++) pal[q][j] = mezcla(pal[q][j], p[q][j], u); } return pal; };
   // Un nivel puede llevar el arte de otro con una canción distinta: los cambios del arte se recolocan en las secciones de esta, casándolas por nombre
@@ -220,5 +222,5 @@ function monta(P, nv, cancion) {
   };
   return M;
 }
-globalThis.Escena = { monta, personaje, polvora, estela, CHOQUES, ESTELAS, CARAS, FZA, PORTAL, latidos, SINMUS };
+globalThis.Escena = { monta, calienta, personaje, polvora, estela, CHOQUES, ESTELAS, CARAS, FZA, PORTAL, latidos, SINMUS };
 })();

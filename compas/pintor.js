@@ -127,6 +127,7 @@ function crea(lienzo) {
   const a = { // lo que lee el que monta la escena
     gl, lienzo, TIPO, get W() { return W; }, get H() { return H; }, get n() { return n; }, cal, mide, estilo, perdido: () => gl.isContextLost(),
     preparado: id => { const e = estilos[id]; return !e || listo(e.f) && listo(e.g); },
+    remata: id => { const e = estilos[id]; if (e && !par) for (const q of [e.f, e.g]) if (!q.u) { usa(q); return true; } return false; }, // sin preparación en paralelo: termina un programa ahora, que se está quieto, y dice si queda faena
     empieza() { n = 0; },
     // figura: tipo, centro, medio ancho, medio alto, giro, dos parámetros, relleno y opacidad, borde y opacidad, grosor del borde, radio y fuerza del halo, suma (1 = luz)
     fig(t, x, y, hw, hh, rot, p0, p1, c, ca, b, ba, g, r, f, s) { if (n === cap) { const d = new Float32Array((cap *= 2) * TAM); d.set(dat); dat = d; } let i = n++ * TAM; dat[i++] = x; dat[i++] = y; dat[i++] = hw; dat[i++] = hh; dat[i++] = rot; dat[i++] = t; dat[i++] = p0; dat[i++] = p1; dat[i++] = c[0]; dat[i++] = c[1]; dat[i++] = c[2]; dat[i++] = ca; dat[i++] = b[0]; dat[i++] = b[1]; dat[i++] = b[2]; dat[i++] = ba; dat[i++] = g; dat[i++] = r; dat[i++] = f; dat[i] = s; },

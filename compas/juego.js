@@ -28,6 +28,8 @@ function vigila(dt) {
 
 // ---------- niveles y escenas ya preparados
 const hechos = new Map(); function prepara(def, ficha) { const k = def.id + (ficha ? '+' : ''); if (hechos.has(k) && !def.propio) return hechos.get(k); const nv = Niveles.compila(def), M = P ? Escena.monta(P, nv, ficha) : null, r = { nv, M, def, ficha }; hechos.set(k, r); const S = [...hechos].filter(([, q]) => q.def.generado); while (S.length > 6) hechos.delete(S.shift()[0]); return r; }
+// mientras la tarjeta gráfica prepara un mundo nuevo se sigue viendo el de antes, sin tirones
+const compilado = async id => { const t = performance.now(); while (P && !P.perdido() && !P.preparado(id) && performance.now() - t < 8000) await new Promise(si => setTimeout(si, 12)); };
 const busca = id => typeof id === 'object' ? id : Niveles.lista.find(d => d.id === id) || D.creados.map(c => globalThis.Editor?.aNivel(c)).find(d => d && d.id === id);
 
 // ---------- el botón. Cada pulsación se apunta con su hora exacta y se aplica en su paso, no en el cuadro siguiente
@@ -40,7 +42,8 @@ let turno = 0;
 async function juega(id, o = {}) {
   const yo = ++turno, def = busca(id); if (!def) return false; const demo = o.modo === 'demo'; let ficha = null, C = null; try { ficha = await Sonido.ficha(def.cancion); } catch {} if (yo !== turno) return false;
   const R = prepara(def, ficha); if (demo) { const q = pronta(def.cancion); C = q; if (!q && Sonido.ctx) Sonido.carga(def.cancion).then(c => { if (c && G && G.nv === R.nv && G.demo && !G.C && o.musica) { G.C = c; arranca(o.b0 ?? def.demo ?? 0); } }, () => {}); } else { avisa('carga', 0); try { C = await Sonido.carga(def.cancion, n => avisa('carga', n)); } catch (e) { avisa('error', 'No se ha podido cargar la canción. Se juega sin música.'); } if (yo !== turno) return false; }
-  const antes = G; G = { ...R, C, modo: o.modo || 'normal', demo, robot: demo || o.modo === 'robot', musica: o.musica !== false, puntos: [], intento: 1, est: 'nada', b: 0, toques: 0, t0: performance.now(), desde: o.b0 || 0, mejor: 0 }; if (!demo) { Niveles.lista.includes(def) && (D.ultimo = def.id); cola.length = 0; }
+  await compilado(R.nv.arte); if (yo !== turno) return false;
+  G = { ...R, C, modo: o.modo || 'normal', demo, robot: demo || o.modo === 'robot', musica: o.musica !== false, puntos: [], intento: 1, est: 'nada', b: 0, toques: 0, t0: performance.now(), desde: o.b0 || 0, mejor: 0 }; if (!demo) { Niveles.lista.includes(def) && (D.ultimo = def.id); cola.length = 0; }
   if (demo) arranca(o.b0 ?? def.demo ?? 0); else if (o.b0) arranca(o.b0); else arranca(0); avisa('empieza', G); return true;
 }
 let listas = {}; const pronta = id => listas[id] || null; const precarga = async (id, av) => { const c = await Sonido.carga(id, av); if (c) { listas = { [id]: c, ...Object.fromEntries(Object.entries(listas).filter(([k]) => k !== id).slice(0, 1)) }; } return c; };
@@ -79,19 +82,20 @@ function cuenta(f, todo) { if (G.def.propio && G.modo === 'prueba') { if (todo) 
 function engancha() { if (!G.musica || !Sonido.listo) return; if (!G.C) { if (!G.pide) { const g = G; g.pide = true; Sonido.carga(g.def.cancion).then(c => { g.C = c; }, () => {}); } return; } Sonido.toca(G.C, G.b + (Sonido.retraso / 1000 + .03) * G.nv.bpm / 60, { entra: .3 }); G.sonando = true; }
 
 // ---------- cada cuadro
+let visto = false; const ensena = () => { if (!visto) { visto = true; $('c').classList.add('ya'); } }; // el lienzo aparece cuando ya hay algo pintado
 const FANT = { usados: [], monedas: [], toques: 0, muerto: 0, fin: 0 };
 function cuadro(ms) {
   requestAnimationFrame(cuadro); const dr = Math.max(0, (ms - ms0) / 1000), dt = Math.min(.1, dr); ms0 = ms; if (document.hidden || !G || !P || P.perdido()) return; mando(ms); if (!G || G.est === 'pausa' && !G.pintar) return; G.pintar = false; const { nv, M } = G, seg = 60 / nv.bpm, O = { ven, c1: hex(D.c1), c2: hex(D.c2), cara: D.cara, estela: D.estela, calma: D.aj.calma, monedas: G.demo ? null : D.niveles[nv.id]?.mon, puntos: G.puntos.length ? G.puntos : null };
   if (G.est === 'juega') {
     if (G.sonando && !Sonido.listo) { if (G.demo) { Sonido.para(); G.sonando = false; G.ms = null; } else { G.mudo = (G.mudo || 0) + dt; if (G.mudo > .25) { G.mudo = 0; return void pausa(); } } } else { G.mudo = 0; if (!G.sonando && !G.demo) engancha(); }
     if (G.sonando && Sonido.activo) G.b = Sonido.tiempo(ms); else { if (G.ms === null) G.ms = ms; G.b += Math.min(.1, (ms - G.ms) / 1000) / seg; G.ms = ms; const b = G.b; G.msDe = t => ms - (b - t) * seg * 1000; }
-    if (G.b < G.control) { const i = G.hist.length - Math.round((G.control - G.b) * PASOS), h = G.hist[Math.max(0, i)], s = h && G.control > 0 ? { ...FANT, ...h } : { ...G.m.s, vy: 0 }; M.cuadro({ ...O, b: G.b, s, y: s.y }); avisa('cuadro', G, M); return vigila(dr); }
+    if (G.b < G.control) { const i = G.hist.length - Math.round((G.control - G.b) * PASOS), h = G.hist[Math.max(0, i)], s = h && G.control > 0 ? { ...FANT, ...h } : { ...G.m.s, vy: 0 }; M.cuadro({ ...O, b: G.b, s, y: s.y }); ensena(); avisa('cuadro', G, M); return vigila(dr); }
     avanza(G.b); const s = G.m.s, f = lim((G.b - s.n * DT) / DT, 0, 1), y = G.yA + (G.yB - G.yA) * f; if (s.muerto) murio(); else if (s.fin) gano(); else if (G.demo && G.b > (G.def.demoFin || nv.fin - 1)) { arranca(G.def.demo || 0); return; }
     M.cuadro({ ...O, b: s.muerto ? s.n * DT : G.b, s, y: s.muerto ? s.y : y });
   } else if (G.est === 'muerto') { G.t += dt; M.cuadro({ ...O, b: G.m.s.n * DT, db: dt / seg * (G.t < .09 ? .15 : .8), s: G.m.s, y: G.m.s.y }); if (G.t > (G.robot ? 1.4 : .78)) { if (G.demo) arranca(G.def.demo || 0); else { G.intento++; reinicia(); } } }
   else if (G.est === 'fin') { G.t += dt; const b = nv.fin + G.t / seg; M.cuadro({ ...O, b: nv.fin + (1 - Math.exp(-G.t * 1.2)) * 2.2, db: dt / seg, s: G.m.s, y: G.m.s.y, oculto: true }); }
   else if (G.est === 'pausa') M.cuadro({ ...O, b: G.b, s: G.m.s, y: G.m.s.y, db: 0 });
-  avisa('cuadro', G, M); vigila(dr);
+  ensena(); avisa('cuadro', G, M); vigila(dr);
 }
 requestAnimationFrame(cuadro);
 // ---------- pausa: al volver se ve un trocito de lo anterior antes de coger el mando
